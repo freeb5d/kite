@@ -19,6 +19,7 @@ import {
   Ports,
   SetPorts,
   SetLogCriticalOnly,
+  ClearLog,
   Status,
   Traffic,
   Version,
@@ -1126,6 +1127,15 @@ export default function App() {
     }
   }
 
+  async function handleClearLog() {
+    try {
+      await ClearLog()
+      setLog('')
+    } catch (err) {
+      setLog(errorText(err))
+    }
+  }
+
   async function handleCheckUpdate() {
     setCheckingUpdate(true)
     setUpdateError('')
@@ -1822,9 +1832,14 @@ export default function App() {
           )}
 
           {showLog && (
-            <pre className="w-full max-w-2xl max-h-64 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-panel)] p-3 text-[11px] text-[var(--text-faint)] whitespace-pre-wrap break-all">
-              {log || t('logEmpty')}
-            </pre>
+            <div className="w-full max-w-2xl flex flex-col items-end gap-1">
+              <button className="text-xs text-[var(--accent)] hover:text-[var(--accent-hover)]" onClick={handleClearLog}>
+                {t('clearLog')}
+              </button>
+              <pre className="w-full max-h-64 overflow-auto rounded-lg border border-[var(--border)] bg-[var(--bg-panel)] p-3 text-[11px] text-[var(--text-faint)] whitespace-pre-wrap break-all">
+                {log || t('logEmpty')}
+              </pre>
+            </div>
           )}
         </main>
       </div>

@@ -3,6 +3,10 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
+## 🪵 v0.27.4 — Clear log
+
+- New "Clear log" button in the log viewer, to free the space an old log already took.
+
 ## 🪵 v0.27.3 — Small logs
 
 - The log now keeps only warnings and errors instead of every debug line, and a log

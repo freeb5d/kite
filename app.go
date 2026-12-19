@@ -571,6 +571,15 @@ func (a *App) RecentLog() (string, error) {
 	return string(data), err
 }
 
+// ClearLog empties xray's log file (for a log that already grew large).
+func (a *App) ClearLog() error {
+	err := os.Truncate(xray.LogFilePath(), 0)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
+}
+
 // SetLogCriticalOnly keeps only errors in the log (true) instead of errors
 // and warnings (false); takes effect on the next connection.
 func (a *App) SetLogCriticalOnly(v bool) {
