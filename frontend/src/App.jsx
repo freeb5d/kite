@@ -18,6 +18,7 @@ import {
   SwitchServer,
   Ports,
   SetPorts,
+  SetLogCriticalOnly,
   Status,
   Traffic,
   Version,
@@ -498,6 +499,21 @@ export default function App() {
     }
   }
 
+  const [logCritical, setLogCritical] = useState(() => {
+    try {
+      return localStorage.getItem('kite-log-critical') === '1'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    SetLogCriticalOnly(logCritical)
+    try {
+      localStorage.setItem('kite-log-critical', logCritical ? '1' : '0')
+    } catch {
+      // ignore
+    }
+  }, [logCritical])
   const [syncOnStart, setSyncOnStart] = useState(() => {
     try {
       return localStorage.getItem('kite-sync-start') !== '0'
@@ -1664,6 +1680,16 @@ export default function App() {
               {t('killSwitch')}
             </label>
           )}
+
+          <label className="flex items-center gap-2 text-xs text-[var(--text-dim)] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={logCritical}
+              onChange={(e) => setLogCritical(e.target.checked)}
+              className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
+            />
+            {t('logCriticalOnly')}
+          </label>
 
           {platform === 'windows' && needsElevation && !isRunning && (
             <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-dim)]">

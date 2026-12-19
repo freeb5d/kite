@@ -20,7 +20,7 @@ type Options struct {
 	TUN       bool   // add xray's TUN inbound
 	TUNName   string // TUN adapter name (desktop); ignored on Android
 	LogPath   string // xray error/debug log file; empty = stderr
-	LogLevel  string // xray loglevel; default "debug"
+	LogLevel  string // xray loglevel; default "warning"
 
 	// SSHBridgePort is the local SOCKS port of a running sshbridge.Bridge;
 	// required for "ssh" servers, which xray-core can't speak itself.
@@ -82,7 +82,7 @@ func Build(server profile.Server, o Options) ([]byte, error) {
 
 	logLevel := o.LogLevel
 	if logLevel == "" {
-		logLevel = "debug"
+		logLevel = "warning"
 	}
 	logCfg := map[string]interface{}{"loglevel": logLevel}
 	if o.LogPath != "" {

@@ -3,6 +3,13 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
+## 🪵 v0.27.3 — Small logs
+
+- The log now keeps only warnings and errors instead of every debug line, and a log
+  file that grows past 1 MB is cleared when the next connection starts.
+- New option "Keep only critical logs" keeps just errors.
+- The log viewer reads only the end of the file, so it opens fast however big it was.
+
 ## 🐛 v0.27.2 — One TUN adapter
 
 - TUN mode no longer leaves a new network adapter behind on every connect or server

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync/atomic"
 
 	"github.com/freeb5d/kite/pkg/profile"
 	"github.com/freeb5d/kite/pkg/xrayconf"
@@ -99,13 +100,38 @@ func LogFilePath() string {
 	return filepath.Join(logDir, "xray.log")
 }
 
+// maxLogBytes caps xray.log: a file already over it is deleted when the next
+// connection starts, so the log can never pile up across sessions.
+const maxLogBytes = 1 << 20
+
+var logCriticalOnly atomic.Bool
+
+// SetLogCriticalOnly picks what xray.log keeps from the next connection on:
+// only errors (true) or errors and warnings (false, the default).
+func SetLogCriticalOnly(v bool) { logCriticalOnly.Store(v) }
+
+func logLevel() string {
+	if logCriticalOnly.Load() {
+		return "error"
+	}
+	return "warning"
+}
+
+func trimLog(path string) {
+	if fi, err := os.Stat(path); err == nil && fi.Size() > maxLogBytes {
+		_ = os.Remove(path) // best effort: still open during a server switch
+	}
+}
+
 func buildJSON(server profile.Server, mode Mode, tunName string, sshBridgePort int) ([]byte, error) {
+	trimLog(LogFilePath())
 	return xrayconf.Build(server, xrayconf.Options{
 		HTTPPort:      HTTPInboundPort,
 		SOCKSPort:     SOCKSInboundPort,
 		TUN:           mode == ModeTUN,
 		TUNName:       tunName,
 		LogPath:       LogFilePath(),
+		LogLevel:      logLevel(),
 		SSHBridgePort: sshBridgePort,
 	})
 }

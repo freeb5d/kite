@@ -551,19 +551,30 @@ func (a *App) TestConnection() (TestResult, error) {
 // RecentLog returns the tail of xray-core's own error log, for diagnosing a
 // connection that reports "running" but isn't actually routing traffic.
 func (a *App) RecentLog() (string, error) {
-	data, err := os.ReadFile(xray.LogFilePath())
+	f, err := os.Open(xray.LogFilePath())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return "", nil
 		}
 		return "", err
 	}
+	defer f.Close()
 
+	// Read only the tail: the file itself is never loaded whole.
 	const maxBytes = 8000
-	if len(data) > maxBytes {
-		data = data[len(data)-maxBytes:]
+	if fi, err := f.Stat(); err == nil && fi.Size() > maxBytes {
+		if _, err := f.Seek(-maxBytes, io.SeekEnd); err != nil {
+			return "", err
+		}
 	}
-	return string(data), nil
+	data, err := io.ReadAll(f)
+	return string(data), err
+}
+
+// SetLogCriticalOnly keeps only errors in the log (true) instead of errors
+// and warnings (false); takes effect on the next connection.
+func (a *App) SetLogCriticalOnly(v bool) {
+	xray.SetLogCriticalOnly(v)
 }
 
 // version is set at build time via -ldflags "-X main.version=v1.2.3"
