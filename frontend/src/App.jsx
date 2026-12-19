@@ -1969,6 +1969,12 @@ export default function App() {
               >
                 {t('reportIssue')}
               </button>
+              <button
+                className="text-[var(--text-dim)] hover:text-[var(--accent)] underline underline-offset-2"
+                onClick={() => openExternal('https://t.me/KavehLabs')}
+              >
+                Telegram
+              </button>
             </div>
 
             <p className="mt-3 text-[10px] text-[var(--text-faint)]">
