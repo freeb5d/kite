@@ -3,9 +3,10 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
-## 🪵 Unreleased
+## 🪵 v0.28.0 — TUN by default
 
 - Windows now starts in TUN mode by default and the app asks for administrator rights at launch, so TUN works without a restart. Proxy mode is still one click away, and your choice is remembered.
+- A Telegram community link in About.
 
 ## 🪵 v0.27.4 — Clear log
 
