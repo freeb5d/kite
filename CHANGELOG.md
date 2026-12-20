@@ -3,6 +3,10 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
+## 🪵 Unreleased
+
+- Windows now starts in TUN mode by default and the app asks for administrator rights at launch, so TUN works without a restart. Proxy mode is still one click away, and your choice is remembered.
+
 ## 🪵 v0.27.4 — Clear log
 
 - New "Clear log" button in the log viewer, to free the space an old log already took.

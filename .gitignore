@@ -6,3 +6,5 @@ frontend/node_modules/
 *.dll
 !internal/system/wintun/*.dll
 .DS_Store
+!build/windows/
+!build/windows/wails.exe.manifest

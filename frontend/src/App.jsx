@@ -472,7 +472,17 @@ export default function App() {
   const [updateError, setUpdateError] = useState('')
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [updateProgress, setUpdateProgress] = useState(null)
-  const [mode, setMode] = useState('proxy')
+  // TUN is the default on Windows (the app runs as administrator); the choice is remembered.
+  const [mode, setMode] = useState(() => {
+    try {
+      const m = localStorage.getItem('kite-mode')
+      if (m === 'proxy' || m === 'tun') return m
+    } catch {}
+    return /Windows/i.test(navigator.userAgent) ? 'tun' : 'proxy'
+  })
+  useEffect(() => {
+    try { localStorage.setItem('kite-mode', mode) } catch {}
+  }, [mode])
   const [platform, setPlatform] = useState('')
   const [elevated, setElevated] = useState(true)
   const [killSwitch, setKillSwitch] = useState(() => {
