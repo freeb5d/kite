@@ -3,7 +3,7 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
-## 🪵 Unreleased
+## 🐛 v0.28.1 — No more freeze when the network drops
 
 - Fixed a freeze with very high CPU and memory use in TUN mode when the network dropped: Kite's own connections could loop back into its own tunnel. They now always use the real network adapter.
 - Fixed the tray icon next to the clock: its right-click menu could stop opening.
