@@ -153,8 +153,8 @@ func (t *WindowsTun) ReadPacket() (byte, *stack.PacketBuffer, error) {
 		t.mu.RUnlock()
 		return 0, nil, errTunClosed
 	}
+	defer t.mu.RUnlock()
 	packet, err := t.session.ReceivePacket()
-	t.mu.RUnlock()
 	if errors.Is(err, windows.ERROR_NO_MORE_ITEMS) {
 		return 0, nil, ErrQueueEmpty
 	}
@@ -163,17 +163,14 @@ func (t *WindowsTun) ReadPacket() (byte, *stack.PacketBuffer, error) {
 	}
 
 	version := packet[0] >> 4
+	// Kite patch: NewViewWithData copies, so give the packet back right away.
+	// Wintun frees its ring in order: holding one until the stack is done with
+	// it let a single stalled connection block all traffic from the system.
 	packetBuffer := buffer.MakeWithView(buffer.NewViewWithData(packet))
+	t.session.ReleaseReceivePacket(packet)
 	return version, stack.NewPacketBuffer(stack.PacketBufferOptions{
 		Payload:           packetBuffer,
 		IsForwardedPacket: true,
-		OnRelease: func() {
-			t.mu.RLock()
-			defer t.mu.RUnlock()
-			if !t.closed {
-				t.session.ReleaseReceivePacket(packet)
-			}
-		},
 	}), nil
 }
 

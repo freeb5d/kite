@@ -100,8 +100,8 @@ func LogFilePath() string {
 	return filepath.Join(logDir, "xray.log")
 }
 
-// maxLogBytes caps xray.log: a file already over it is deleted when the next
-// connection starts, so the log can never pile up across sessions.
+// maxLogBytes caps xray.log: it's emptied once it grows past this (checked
+// when connecting and by Manager.watch while connected).
 const maxLogBytes = 1 << 20
 
 var logCriticalOnly atomic.Bool
@@ -119,7 +119,8 @@ func logLevel() string {
 
 func trimLog(path string) {
 	if fi, err := os.Stat(path); err == nil && fi.Size() > maxLogBytes {
-		_ = os.Remove(path) // best effort: still open during a server switch
+		// Truncate, not remove: xray may have it open (in append mode).
+		_ = os.Truncate(path, 0)
 	}
 }
 

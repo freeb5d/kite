@@ -3,6 +3,14 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
+## 🪵 Unreleased
+
+- Fixed a freeze with very high CPU and memory use in TUN mode when the network dropped: Kite's own connections could loop back into its own tunnel. They now always use the real network adapter.
+- Kite recovers by itself when the network drops, changes or the computer wakes from sleep.
+- One stalled connection can no longer hold up all other traffic in TUN mode.
+- The log's 1 MB limit now also applies during long connections, and the window does less work while hidden.
+- Pinging servers while connected in TUN mode now measures the real network instead of the tunnel.
+
 ## 🪵 v0.28.0 — TUN by default
 
 - Windows now starts in TUN mode by default and the app asks for administrator rights at launch, so TUN works without a restart. Proxy mode is still one click away, and your choice is remembered.

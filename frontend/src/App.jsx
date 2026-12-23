@@ -898,7 +898,7 @@ export default function App() {
   useEffect(() => {
     if (!isRunning) return
     setNow(Date.now())
-    const id = setInterval(() => setNow(Date.now()), 1000)
+    const id = setInterval(() => document.hidden || setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [isRunning])
   const isBusy = pending || status.state === 'starting'
@@ -909,7 +909,9 @@ export default function App() {
   useEffect(() => {
     if (pending) return
     const id = setInterval(() => {
-      Status().then(setStatus).catch(() => {})
+      if (document.hidden) return
+      // Same status: keep the old object, so nothing re-renders.
+      Status().then((s) => setStatus((p) => (JSON.stringify(p) === JSON.stringify(s) ? p : s))).catch(() => {})
     }, 2000)
     return () => clearInterval(id)
   }, [pending])
@@ -927,6 +929,7 @@ export default function App() {
       return
     }
     const poll = () => {
+      if (document.hidden) return
       Traffic()
         .then((t) => {
           const prev = lastTraffic.current

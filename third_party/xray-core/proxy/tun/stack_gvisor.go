@@ -29,6 +29,10 @@ const (
 	tcpTXBufMinSize = tcp.MinBufferSize
 	tcpTXBufDefSize = tcp.DefaultReceiveBufferSize
 	tcpTXBufMaxSize = 6 << 20 // 6MiB
+
+	// Kite patch: live connections allowed per protocol (upstream: 65535 for
+	// TCP, no limit for UDP), so a misbehaving app can't exhaust memory.
+	maxFlows = 8192
 )
 
 // stackGVisor is ip stack implemented by gVisor package
@@ -70,7 +74,7 @@ func (t *stackGVisor) Start() error {
 		return err
 	}
 
-	tcpForwarder := tcp.NewForwarder(ipStack, 0, 65535, func(r *tcp.ForwarderRequest) {
+	tcpForwarder := tcp.NewForwarder(ipStack, 0, maxFlows, func(r *tcp.ForwarderRequest) {
 		go func(r *tcp.ForwarderRequest) {
 			var wq waiter.Queue
 			var id = r.ID()

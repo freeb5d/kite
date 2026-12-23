@@ -34,6 +34,10 @@ func (u *udpConnectionHandler) HandlePacket(src net.Destination, dst net.Destina
 	u.Lock()
 	conn, found := u.udpConns[src]
 	if !found {
+		if len(u.udpConns) >= maxFlows {
+			u.Unlock()
+			return true
+		}
 		egress := make(chan []byte, 16)
 		conn = &udpConn{handler: u, egress: egress, src: src, dst: dst}
 		u.udpConns[src] = conn

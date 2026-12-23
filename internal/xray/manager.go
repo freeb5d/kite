@@ -56,6 +56,7 @@ type Manager struct {
 	uplinkCounter   stats.Counter
 	downlinkCounter stats.Counter
 	sshBridge       *sshbridge.Bridge
+	stopWatch       chan struct{}
 }
 
 func NewManager() *Manager {
@@ -78,7 +79,59 @@ func (m *Manager) Start(server profile.Server, mode Mode) error {
 		return err
 	}
 	m.status = Status{State: StateRunning, Server: server.Name, Mode: mode, Since: time.Now().UnixMilli()}
+	m.stopWatch = make(chan struct{})
+	go m.watch(m.stopWatch)
 	return nil
+}
+
+// watch keeps a long-running connection healthy: when the network changes,
+// drops or comes back (or the computer wakes up), connections made over the
+// old one are dead but would linger for minutes, so they're closed and apps
+// reconnect at once. It also keeps the log small.
+func (m *Manager) watch(stop chan struct{}) {
+	const every = 3 * time.Second
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	network := system.NetworkID()
+	// Round(0) drops the monotonic clock, which may stand still in sleep.
+	last := time.Now().Round(0)
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
+		trimLog(LogFilePath())
+
+		now := time.Now().Round(0)
+		slept := now.Sub(last) > 10*every
+		last = now
+		current := system.NetworkID()
+		if current == network && !slept {
+			continue
+		}
+		network = current
+		if current != "" && !m.refreshRoutes(stop) {
+			return
+		}
+		conntrack.CloseAll()
+	}
+}
+
+// refreshRoutes re-adds the server's exception routes through the current
+// gateway. It reports false if the connection stop belongs to is over.
+func (m *Manager) refreshRoutes(stop chan struct{}) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.stopWatch != stop {
+		return false
+	}
+	for _, ip := range m.exceptionRoutes {
+		_ = system.RemoveExceptionRoute(ip)
+		// Best effort: sockets are bound to the real adapter anyway.
+		_ = system.AddExceptionRoute(ip)
+	}
+	return true
 }
 
 func (m *Manager) start(server profile.Server, mode Mode) error {
@@ -97,6 +150,7 @@ func (m *Manager) start(server profile.Server, mode Mode) error {
 			}
 			m.exceptionRoutes = append(m.exceptionRoutes, ip)
 		}
+		conntrack.SetInterface(system.PhysicalInterface)
 	}
 
 	// The same adapter name is reused across connections: the vendored
@@ -238,7 +292,9 @@ func pinServerAddress(server profile.Server) (profile.Server, []string, error) {
 	return server, v4, nil
 }
 
+// removeRoutes undoes what start set up to keep Kite out of its own tunnel.
 func (m *Manager) removeRoutes() {
+	conntrack.SetInterface(nil)
 	for _, ip := range m.exceptionRoutes {
 		_ = system.RemoveExceptionRoute(ip)
 	}
@@ -248,6 +304,11 @@ func (m *Manager) removeRoutes() {
 func (m *Manager) Stop() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	if m.stopWatch != nil {
+		close(m.stopWatch)
+		m.stopWatch = nil
+	}
 
 	// Routes first: if xray leaves the adapter behind, traffic must not
 	// keep flowing into it.

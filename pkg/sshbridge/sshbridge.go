@@ -25,6 +25,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/freeb5d/kite/pkg/conntrack"
 	"github.com/freeb5d/kite/pkg/profile"
 )
 
@@ -160,7 +161,7 @@ func (b *Bridge) sshClient() (*ssh.Client, error) {
 	if b.client != nil {
 		return b.client, nil
 	}
-	c, err := ssh.Dial("tcp", b.addr, b.cfg)
+	c, err := dialSSH(b.addr, b.cfg)
 	if err != nil {
 		return nil, fmt.Errorf("ssh: %w", err)
 	}
@@ -174,6 +175,23 @@ func (b *Bridge) sshClient() (*ssh.Client, error) {
 		b.mu.Unlock()
 	}()
 	return c, nil
+}
+
+// dialSSH is ssh.Dial through Kite's own dialer, with a limit on the
+// handshake too: b.mu is held meanwhile, so a stuck one would block everyone.
+func dialSSH(addr string, cfg *ssh.ClientConfig) (*ssh.Client, error) {
+	conn, err := conntrack.DialTCP(addr, dialTimeout)
+	if err != nil {
+		return nil, err
+	}
+	_ = conn.SetDeadline(time.Now().Add(dialTimeout))
+	c, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg)
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	_ = conn.SetDeadline(time.Time{})
+	return ssh.NewClient(c, chans, reqs), nil
 }
 
 func (b *Bridge) keepalive() {

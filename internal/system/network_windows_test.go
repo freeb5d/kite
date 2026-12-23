@@ -1,0 +1,16 @@
+//go:build windows
+
+package system
+
+import "testing"
+
+func TestPhysicalInterface(t *testing.T) {
+	name, err := PhysicalInterface()
+	if err != nil || name == "" {
+		t.Fatalf("PhysicalInterface() = %q, %v", name, err)
+	}
+	if id := NetworkID(); id == "" || id != NetworkID() {
+		t.Fatalf("NetworkID() = %q, want a stable non-empty value", id)
+	}
+	t.Logf("%s %s", name, NetworkID())
+}

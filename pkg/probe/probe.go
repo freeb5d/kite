@@ -26,6 +26,7 @@ import (
 	"github.com/xtls/xray-core/infra/conf/serial"
 	_ "github.com/xtls/xray-core/main/distro/all"
 
+	"github.com/freeb5d/kite/pkg/conntrack"
 	"github.com/freeb5d/kite/pkg/profile"
 	"github.com/freeb5d/kite/pkg/sshbridge"
 	"github.com/freeb5d/kite/pkg/xrayconf"
@@ -87,7 +88,7 @@ func tcpPing(s profile.Server) (int, error) {
 	var lastErr error
 	for i := 0; i < 2; i++ {
 		start := time.Now()
-		conn, err := net.DialTimeout("tcp", addr, timeout)
+		conn, err := conntrack.DialTCP(addr, timeout)
 		if err != nil {
 			lastErr = err
 			continue
@@ -114,7 +115,7 @@ func httpPing(s profile.Server) (int, error) {
 		return 0, err
 	}
 	start := time.Now()
-	conn, err := net.DialTimeout("tcp", addr, timeout)
+	conn, err := conntrack.DialTCP(addr, timeout)
 	if err != nil {
 		return 0, err
 	}

@@ -21,14 +21,14 @@ func TestLogLevelAndTrim(t *testing.T) {
 		t.Fatal(err)
 	}
 	trimLog(p)
-	if _, err := os.Stat(p); !os.IsNotExist(err) {
-		t.Fatal("oversized log was not removed")
+	if fi, err := os.Stat(p); err != nil || fi.Size() != 0 {
+		t.Fatal("oversized log was not emptied")
 	}
 	if err := os.WriteFile(p, []byte("small"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	trimLog(p)
-	if _, err := os.Stat(p); err != nil {
-		t.Fatal("small log was removed")
+	if fi, err := os.Stat(p); err != nil || fi.Size() != 5 {
+		t.Fatal("small log was changed")
 	}
 }

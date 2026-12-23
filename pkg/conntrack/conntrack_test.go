@@ -2,9 +2,11 @@ package conntrack
 
 import (
 	"context"
+	"errors"
 	"io"
 	gonet "net"
 	"testing"
+	"time"
 
 	"github.com/xtls/xray-core/common/net"
 	"github.com/xtls/xray-core/transport/internet"
@@ -41,6 +43,28 @@ func TestCloseAllDropsLiveConnections(t *testing.T) {
 	if _, err := c.Write([]byte("x")); err == nil {
 		t.Fatal("write on a closed connection succeeded")
 	}
+}
+
+func TestOfflineDialsFailAtOnce(t *testing.T) {
+	Install()
+	offline := errors.New("offline")
+	SetInterface(func() (string, error) { return "", offline })
+	defer SetInterface(nil)
+
+	if _, err := DialTCP("192.0.2.1:443", time.Second); !errors.Is(err, offline) {
+		t.Fatalf("err = %v, want offline", err)
+	}
+	// Loopback (the SSH bridge) isn't tied to an adapter.
+	ln, err := gonet.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	c, err := DialTCP(ln.Addr().String(), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
 }
 
 func TestEndedConnectionsAreForgotten(t *testing.T) {
