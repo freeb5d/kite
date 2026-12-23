@@ -22,7 +22,14 @@ var (
 // called, so call it in its own goroutine. iconPNG is used as-is on
 // macOS/Linux; on Windows it's wrapped in a minimal ICO container first,
 // since Windows tray icons need that format, not raw PNG.
+//
+// Callbacks run in their own goroutines, so a slow one (disconnecting) can't
+// freeze the icon.
 func Start(iconPNG []byte, onShow, onDisconnect, onQuit func()) {
+	// Windows delivers a window's messages only to the thread that created
+	// it. Without this, Go could move the loop to another thread and the icon
+	// stopped reacting to clicks for good.
+	goruntime.LockOSThread()
 	systray.Run(func() {
 		icon := iconPNG
 		if goruntime.GOOS == "windows" {
@@ -33,22 +40,24 @@ func Start(iconPNG []byte, onShow, onDisconnect, onQuit func()) {
 		systray.SetTooltip("Kite")
 		// Left-click restores the window. Right-click doesn't show the
 		// menu on its own in this library -- it has to be shown explicitly.
-		systray.SetOnClick(func(menu systray.IMenu) { onShow() })
+		systray.SetOnClick(func(menu systray.IMenu) { go onShow() })
 		systray.SetOnRClick(func(menu systray.IMenu) { menu.ShowMenu() })
 
 		mShow := systray.AddMenuItem("Show Kite", "Show the Kite window")
-		mShow.Click(onShow)
+		mShow.Click(func() { go onShow() })
 
 		systray.AddSeparator()
 		disconnectItem = systray.AddMenuItem("Disconnect", "Disconnect the VPN")
 		disconnectItem.Hide()
-		disconnectItem.Click(onDisconnect)
+		disconnectItem.Click(func() { go onDisconnect() })
 
 		systray.AddSeparator()
 		mQuit := systray.AddMenuItem("Quit Kite", "Quit Kite")
 		mQuit.Click(func() {
-			onQuit()
-			systray.Quit()
+			go func() {
+				onQuit()
+				systray.Quit()
+			}()
 		})
 
 		close(ready)

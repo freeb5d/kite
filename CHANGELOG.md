@@ -6,6 +6,7 @@ All notable changes to Kite are documented here. Versions correspond to
 ## 🪵 Unreleased
 
 - Fixed a freeze with very high CPU and memory use in TUN mode when the network dropped: Kite's own connections could loop back into its own tunnel. They now always use the real network adapter.
+- Fixed the tray icon next to the clock: its right-click menu could stop opening.
 - Kite recovers by itself when the network drops, changes or the computer wakes from sleep.
 - One stalled connection can no longer hold up all other traffic in TUN mode.
 - The log's 1 MB limit now also applies during long connections, and the window does less work while hidden.
