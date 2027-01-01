@@ -158,17 +158,17 @@ func LogFilePath() string {
 // when connecting and by Manager.watch while connected).
 const maxLogBytes = 1 << 20
 
-var logCriticalOnly atomic.Bool
+var logAll atomic.Bool
 
 // SetLogCriticalOnly picks what xray.log keeps from the next connection on:
-// only errors (true) or errors and warnings (false, the default).
-func SetLogCriticalOnly(v bool) { logCriticalOnly.Store(v) }
+// only errors (true, the default) or everything (false).
+func SetLogCriticalOnly(v bool) { logAll.Store(!v) }
 
 func logLevel() string {
-	if logCriticalOnly.Load() {
-		return "error"
+	if logAll.Load() {
+		return "info"
 	}
-	return "warning"
+	return "error"
 }
 
 func trimLog(path string) {

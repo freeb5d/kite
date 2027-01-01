@@ -8,6 +8,8 @@ All notable changes to Kite are documented here. Versions correspond to
 - **Split tunnel (Windows, TUN mode):** choose which apps use the VPN: only the ones you pick, or everything except them. Pick from the running apps, or add a program file or a whole game folder. It works together with the kill switch.
 - **Open a country's sites without the VPN:** choose any of Iran, China and Russia; their sites and addresses then connect directly, in both TUN and proxy mode. The lists are downloaded from GitHub, update themselves daily, and have an update button.
 - Both are off by default. Changing them while connected reconnects by itself.
+- **New Settings window:** these options, the ports, the kill switch and the log option moved there, so the main page is less crowded.
+- The log now keeps only errors by default. Untick "Keep only critical logs" to keep everything (still limited to 1 MB).
 - Fixed Hysteria2 and mKCP servers that could not connect.
 
 ## 🐛 v0.28.1 — No more freeze when the network drops

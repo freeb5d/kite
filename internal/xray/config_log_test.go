@@ -7,14 +7,14 @@ import (
 )
 
 func TestLogLevelAndTrim(t *testing.T) {
-	if logLevel() != "warning" {
-		t.Fatalf("default level = %q, want warning", logLevel())
-	}
-	SetLogCriticalOnly(true)
 	if logLevel() != "error" {
-		t.Fatalf("critical-only level = %q, want error", logLevel())
+		t.Fatalf("default level = %q, want error", logLevel())
 	}
 	SetLogCriticalOnly(false)
+	if logLevel() != "info" {
+		t.Fatalf("full log level = %q, want info", logLevel())
+	}
+	SetLogCriticalOnly(true)
 
 	p := filepath.Join(t.TempDir(), "xray.log")
 	if err := os.WriteFile(p, make([]byte, maxLogBytes+1), 0o600); err != nil {

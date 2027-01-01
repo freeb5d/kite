@@ -675,8 +675,8 @@ func (a *App) ClearLog() error {
 	return err
 }
 
-// SetLogCriticalOnly keeps only errors in the log (true) instead of errors
-// and warnings (false); takes effect on the next connection.
+// SetLogCriticalOnly keeps only errors in the log (true) instead of
+// everything (false); takes effect on the next connection.
 func (a *App) SetLogCriticalOnly(v bool) {
 	xray.SetLogCriticalOnly(v)
 }

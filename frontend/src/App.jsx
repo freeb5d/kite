@@ -118,6 +118,7 @@ const icons = {
   shield: 'M12 3 5 6v5c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6l-7-3Z',
   router: 'M4 15h16v4H4z M4 19v0 M20 19v0 M8 15V9a4 4 0 0 1 8 0v6 M12 3v2',
   share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13',
+  sliders: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z',
   translate: 'M4 5h7M9 3v2M9 5a10.4 10.4 0 0 1-4 8M3 9c0 3 3 5.5 6 6M12 20l4-9 4 9M13.5 17h5',
 }
 
@@ -464,6 +465,7 @@ export default function App() {
   const [log, setLog] = useState('')
   const [showLog, setShowLog] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('kite-theme') || 'dark'
@@ -544,15 +546,15 @@ export default function App() {
 
   const [logCritical, setLogCritical] = useState(() => {
     try {
-      return localStorage.getItem('kite-log-critical') === '1'
+      return localStorage.getItem('kite-log-critical-only') !== '0'
     } catch {
-      return false
+      return true
     }
   })
   useEffect(() => {
     SetLogCriticalOnly(logCritical)
     try {
-      localStorage.setItem('kite-log-critical', logCritical ? '1' : '0')
+      localStorage.setItem('kite-log-critical-only', logCritical ? '1' : '0')
     } catch {
       // ignore
     }
@@ -1325,6 +1327,9 @@ export default function App() {
               </>
             )}
           </div>
+          <IconButton title={t('settings')} onClick={() => setSettingsOpen(true)}>
+            <Icon path={icons.sliders} className="w-5 h-5" />
+          </IconButton>
           <div className="flex-1" />
           <IconButton title={theme === 'dark' ? t('switchToLight') : t('switchToDark')} onClick={() => setTheme((th) => (th === 'dark' ? 'light' : 'dark'))}>
             <Icon path={theme === 'dark' ? icons.sun : icons.moon} className="w-5 h-5" />
@@ -1726,104 +1731,6 @@ export default function App() {
             </div>
           )}
 
-          {mode === 'proxy' && !isRunning && (
-            <div className="flex items-center gap-2 text-xs text-[var(--text-dim)]">
-              {portsDraft ? (
-                <>
-                  HTTP
-                  <input
-                    type="number" min="1024" max="65535" value={portsDraft.http}
-                    onChange={(e) => setPortsDraft({ ...portsDraft, http: e.target.value })}
-                    className="w-20 rounded border border-[var(--border)] bg-[var(--bg-panel)] px-1.5 py-0.5"
-                  />
-                  SOCKS
-                  <input
-                    type="number" min="1024" max="65535" value={portsDraft.socks}
-                    onChange={(e) => setPortsDraft({ ...portsDraft, socks: e.target.value })}
-                    className="w-20 rounded border border-[var(--border)] bg-[var(--bg-panel)] px-1.5 py-0.5"
-                  />
-                  <button className="text-[var(--accent)] font-medium" onClick={savePorts}>{t('save')}</button>
-                  <button onClick={() => setPortsDraft(null)}>{t('cancel')}</button>
-                </>
-              ) : (
-                <button className="hover:text-[var(--text)]" onClick={() => setPortsDraft(ports)} title={t('changePorts')}>
-                  {t('ports')}: HTTP {ports.http} · SOCKS {ports.socks} ✎
-                </button>
-              )}
-            </div>
-          )}
-
-          {platform === 'windows' && !isRunning && (
-            <label className="flex items-center gap-2 text-xs text-[var(--text-dim)] cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={killSwitch}
-                onChange={(e) => setKillSwitch(e.target.checked)}
-                className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
-              />
-              <Icon path={icons.shield} className="w-3.5 h-3.5 text-[var(--text-faint)]" />
-              {t('killSwitch')}
-            </label>
-          )}
-
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-dim)] select-none">
-            <span>{t('directSites')}:</span>
-            {['ir', 'cn', 'ru'].map((c) => {
-              const on = routing.directCountries.includes(c)
-              return (
-                <label key={c} className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={on || geoDownloading === c}
-                    disabled={isBusy}
-                    onChange={() =>
-                      changeRouting({ directCountries: on ? routing.directCountries.filter((x) => x !== c) : [...routing.directCountries, c] })
-                    }
-                    className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
-                  />
-                  <img src={flagIconUrl(c)} alt="" className="w-4 h-3 rounded-sm" />
-                  {countryName(c, lang)}
-                </label>
-              )
-            })}
-          </div>
-          {geoDownloading && (
-            <div role="status" className="-mt-3 flex items-center gap-2 text-xs text-[var(--accent)]">
-              <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              {t('geoDownloading')} ({countryName(geoDownloading, lang)})
-            </div>
-          )}
-          {!geoDownloading && routing.directCountries.length > 0 && (
-            <div className="-mt-3 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
-              {geoUpdated > 0 && <span>{t('geoUpdated')}: {new Date(geoUpdated).toLocaleString(lang)}</span>}
-              <button onClick={handleUpdateGeo} disabled={geoUpdating} className="flex items-center gap-1.5 text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
-                {geoUpdating && <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />}
-                {geoUpdating ? t('geoUpdating') : t('geoUpdate')}
-              </button>
-            </div>
-          )}
-
-          {platform === 'windows' && (isRunning ? status.mode : mode) === 'tun' && (
-            <button
-              disabled={isBusy}
-              onClick={() => setSplitOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs text-[var(--text-dim)] hover:text-[var(--text)] disabled:opacity-50"
-            >
-              <Icon path={icons.router} className="w-3.5 h-3.5" />
-              {t('splitTunnel')}: {splitLabel}
-            </button>
-          )}
-
-          <label className="flex items-center gap-2 text-xs text-[var(--text-dim)] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={logCritical}
-              onChange={(e) => setLogCritical(e.target.checked)}
-              className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
-            />
-            {t('logCriticalOnly')}
-          </label>
-
           {platform === 'windows' && needsElevation && !isRunning && (
             <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-dim)]">
               <Icon path={icons.shield} className="w-4 h-4 shrink-0 text-[var(--text-faint)]" />
@@ -2000,6 +1907,121 @@ export default function App() {
                 {t('close')}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {settingsOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setSettingsOpen(false)}>
+          <div
+            role="dialog"
+            aria-label={t('settings')}
+            className="w-full max-w-md max-h-[85vh] overflow-y-auto flex flex-col items-start gap-4 rounded-xl bg-[var(--bg-panel)] border border-[var(--border)] p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-sm font-semibold">{t('settings')}</h2>
+            {!isRunning && (
+              <div className="flex items-center gap-2 text-xs text-[var(--text-dim)]">
+                {portsDraft ? (
+                  <>
+                    HTTP
+                    <input
+                      type="number" min="1024" max="65535" value={portsDraft.http}
+                      onChange={(e) => setPortsDraft({ ...portsDraft, http: e.target.value })}
+                      className="w-20 rounded border border-[var(--border)] bg-[var(--bg-panel)] px-1.5 py-0.5"
+                    />
+                    SOCKS
+                    <input
+                      type="number" min="1024" max="65535" value={portsDraft.socks}
+                      onChange={(e) => setPortsDraft({ ...portsDraft, socks: e.target.value })}
+                      className="w-20 rounded border border-[var(--border)] bg-[var(--bg-panel)] px-1.5 py-0.5"
+                    />
+                    <button className="text-[var(--accent)] font-medium" onClick={savePorts}>{t('save')}</button>
+                    <button onClick={() => setPortsDraft(null)}>{t('cancel')}</button>
+                  </>
+                ) : (
+                  <button className="hover:text-[var(--text)]" onClick={() => setPortsDraft(ports)} title={t('changePorts')}>
+                    {t('ports')}: HTTP {ports.http} · SOCKS {ports.socks} ✎
+                  </button>
+                )}
+              </div>
+            )}
+
+            {platform === 'windows' && (
+              <label className="flex items-center gap-2 text-xs text-[var(--text-dim)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={killSwitch}
+                  disabled={isRunning || isBusy}
+                  onChange={(e) => setKillSwitch(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
+                />
+                <Icon path={icons.shield} className="w-3.5 h-3.5 text-[var(--text-faint)]" />
+                {t('killSwitch')}
+              </label>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-dim)] select-none">
+              <span>{t('directSites')}:</span>
+              {['ir', 'cn', 'ru'].map((c) => {
+                const on = routing.directCountries.includes(c)
+                return (
+                  <label key={c} className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={on || geoDownloading === c}
+                      disabled={isBusy}
+                      onChange={() =>
+                        changeRouting({ directCountries: on ? routing.directCountries.filter((x) => x !== c) : [...routing.directCountries, c] })
+                      }
+                      className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
+                    />
+                    <img src={flagIconUrl(c)} alt="" className="w-4 h-3 rounded-sm" />
+                    {countryName(c, lang)}
+                  </label>
+                )
+              })}
+            </div>
+            {geoDownloading && (
+              <div role="status" className="-mt-2 flex items-center gap-2 text-xs text-[var(--accent)]">
+                <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                {t('geoDownloading')} ({countryName(geoDownloading, lang)})
+              </div>
+            )}
+            {!geoDownloading && routing.directCountries.length > 0 && (
+              <div className="-mt-2 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
+                {geoUpdated > 0 && <span>{t('geoUpdated')}: {new Date(geoUpdated).toLocaleString(lang)}</span>}
+                <button onClick={handleUpdateGeo} disabled={geoUpdating} className="flex items-center gap-1.5 text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
+                  {geoUpdating && <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+                  {geoUpdating ? t('geoUpdating') : t('geoUpdate')}
+                </button>
+              </div>
+            )}
+
+            {platform === 'windows' && (isRunning ? status.mode : mode) === 'tun' && (
+              <button
+                disabled={isBusy}
+                onClick={() => setSplitOpen(true)}
+                className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs text-[var(--text-dim)] hover:text-[var(--text)] disabled:opacity-50"
+              >
+                <Icon path={icons.router} className="w-3.5 h-3.5" />
+                {t('splitTunnel')}: {splitLabel}
+              </button>
+            )}
+
+            <label className="flex items-center gap-2 text-xs text-[var(--text-dim)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={logCritical}
+                onChange={(e) => setLogCritical(e.target.checked)}
+                className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
+              />
+              {t('logCriticalOnly')}
+            </label>
+            {error && <div className="w-full text-xs text-[var(--danger)] break-words">{error}</div>}
+            <button className="self-end text-xs px-3 py-1.5 rounded-md hover:bg-[var(--bg-hover)]" onClick={() => setSettingsOpen(false)}>
+              {t('close')}
+            </button>
           </div>
         </div>
       )}

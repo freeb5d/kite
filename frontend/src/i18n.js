@@ -11,6 +11,7 @@ export const LANGUAGES = [
 
 const dict = {
   en: {
+    settings: 'Settings',
     geoDownloading: 'Downloading site list…',
     geoUpdated: 'List updated',
     geoUpdate: 'Update list',
@@ -163,6 +164,7 @@ const dict = {
     updateFailed: (msg) => `Update failed: ${msg}`,
   },
   zh: {
+    settings: '设置',
     geoDownloading: '正在下载网站列表…',
     geoUpdated: '列表更新于',
     geoUpdate: '更新列表',
@@ -315,6 +317,7 @@ const dict = {
     updateFailed: (msg) => `更新失败：${msg}`,
   },
   fa: {
+    settings: 'تنظیمات',
     geoDownloading: 'در حال دانلود لیست سایت‌ها…',
     geoUpdated: 'آپدیت لیست',
     geoUpdate: 'آپدیت کن',
@@ -467,6 +470,7 @@ const dict = {
     updateFailed: (msg) => `به‌روزرسانی ناموفق بود: ${msg}`,
   },
   tr: {
+    settings: 'Ayarlar',
     geoDownloading: 'Site listesi indiriliyor…',
     geoUpdated: 'Liste güncellendi',
     geoUpdate: 'Listeyi güncelle',
@@ -619,6 +623,7 @@ const dict = {
     updateFailed: (msg) => `Güncelleme başarısız: ${msg}`,
   },
   ar: {
+    settings: 'الإعدادات',
     geoDownloading: 'جارٍ تنزيل قائمة المواقع…',
     geoUpdated: 'آخر تحديث للقائمة',
     geoUpdate: 'تحديث القائمة',
@@ -771,6 +776,7 @@ const dict = {
     updateFailed: (msg) => `فشل التحديث: ${msg}`,
   },
   fr: {
+    settings: 'Paramètres',
     geoDownloading: 'Téléchargement de la liste des sites…',
     geoUpdated: 'Liste mise à jour',
     geoUpdate: 'Mettre à jour la liste',
@@ -923,6 +929,7 @@ const dict = {
     updateFailed: (msg) => `Échec de la mise à jour : ${msg}`,
   },
   de: {
+    settings: 'Einstellungen',
     geoDownloading: 'Websiteliste wird heruntergeladen…',
     geoUpdated: 'Liste aktualisiert',
     geoUpdate: 'Liste aktualisieren',
@@ -1075,6 +1082,7 @@ const dict = {
     updateFailed: (msg) => `Update fehlgeschlagen: ${msg}`,
   },
   ru: {
+    settings: 'Настройки',
     geoDownloading: 'Загрузка списка сайтов…',
     geoUpdated: 'Список обновлён',
     geoUpdate: 'Обновить список',
