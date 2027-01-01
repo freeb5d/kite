@@ -1,8 +1,33 @@
 package xrayconf
 
-// iranDomains are Iran's top-level domains (.ir and its Persian form); sites
-// under other domains come from the geo files (Options.IranGeo).
-var iranDomains = []string{"domain:ir", "domain:xn--mgba3a4f16a"}
+// countries are those whose sites can skip the tunnel: their top-level
+// domains (with the non-Latin forms) and the name of their list of other
+// sites in the geosite file.
+var countries = map[string]struct {
+	tlds []string
+	list string
+}{
+	"ir": {[]string{"domain:ir", "domain:xn--mgba3a4f16a"}, "category-ir"},
+	"cn": {[]string{"domain:cn", "domain:xn--fiqs8s", "domain:xn--fiqz9s"}, "cn"},
+	"ru": {[]string{"domain:ru", "domain:su", "domain:xn--p1ai"}, "category-ru"},
+}
+
+// KnownCountry reports whether code ("ir") works in Options.DirectCountries.
+func KnownCountry(code string) bool { _, ok := countries[code]; return ok }
+
+// IPFile and SiteFile name the files a country's lists are read from, in
+// xray's asset folder; SiteList is the list's name inside the latter.
+func IPFile(code string) string   { return code + "-ip.dat" }
+func SiteFile(code string) string { return code + "-site.dat" }
+func SiteList(code string) string { return countries[code].list }
+
+func topLevelDomains(codes []string) []string {
+	var tlds []string
+	for _, c := range codes {
+		tlds = append(tlds, countries[c].tlds...)
+	}
+	return tlds
+}
 
 // Values for Options.SplitMode.
 const (
@@ -23,9 +48,11 @@ func routingRules(o Options, interceptDNS bool) []rule {
 	split := o.TUN && len(o.SplitApps) > 0
 	include := split && o.SplitMode == SplitInclude
 
-	if o.DirectIran || split {
+	direct := len(o.DirectCountries) > 0
+
+	if direct || split {
 		// xray's own DNS lookups, before the rules below can catch them.
-		if len(o.IranDNS) > 0 {
+		if len(o.LocalDNS) > 0 {
 			add("direct", rule{"inboundTag": []string{"dns-direct"}})
 		}
 		add("proxy", rule{"inboundTag": []string{"dns-in"}})
@@ -36,12 +63,12 @@ func routingRules(o Options, interceptDNS bool) []rule {
 	if split && o.SplitMode == SplitExclude {
 		add("direct", rule{"inboundTag": []string{"tun-in"}, "process": o.SplitApps})
 	}
-	if o.DirectIran {
-		add("direct", rule{"domain": iranDomains})
-		if o.IranGeo {
-			add("direct", rule{"domain": []string{"geosite:category-ir"}})
-			add("direct", rule{"ip": []string{"geoip:ir"}})
-		}
+	if direct {
+		add("direct", rule{"domain": topLevelDomains(o.DirectCountries)})
+	}
+	for _, c := range o.GeoCountries {
+		add("direct", rule{"domain": []string{"ext:" + SiteFile(c) + ":" + SiteList(c)}})
+		add("direct", rule{"ip": []string{"ext:" + IPFile(c) + ":" + c}})
 	}
 	if include {
 		// "self/" is Kite: its update checks and subscriptions stay tunnelled.

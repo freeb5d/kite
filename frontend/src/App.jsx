@@ -516,9 +516,9 @@ export default function App() {
   }
 
   // What stays out of the tunnel; saved by the Go side.
-  const [routing, setRouting] = useState({ directIran: false, splitMode: '', splitApps: [] })
+  const [routing, setRouting] = useState({ directCountries: [], splitMode: '', splitApps: [] })
   const [splitOpen, setSplitOpen] = useState(false)
-  // Lists of Iranian sites: last download (unix ms, 0 = never).
+  // Country site lists: last download (unix ms, 0 = never).
   const [geoUpdated, setGeoUpdated] = useState(0)
   const [geoUpdating, setGeoUpdating] = useState(false)
   useEffect(() => {
@@ -1761,18 +1761,29 @@ export default function App() {
             </label>
           )}
 
-          <label className="flex items-center gap-2 text-xs text-[var(--text-dim)] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={routing.directIran}
-              disabled={isBusy}
-              onChange={(e) => changeRouting({ directIran: e.target.checked })}
-              className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
-            />
-            {t('directIran')}
-          </label>
-          {routing.directIran && (
-            <div className="-mt-4 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-dim)] select-none">
+            <span>{t('directSites')}:</span>
+            {['ir', 'cn', 'ru'].map((c) => {
+              const on = routing.directCountries.includes(c)
+              return (
+                <label key={c} className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={isBusy}
+                    onChange={() =>
+                      changeRouting({ directCountries: on ? routing.directCountries.filter((x) => x !== c) : [...routing.directCountries, c] })
+                    }
+                    className="w-3.5 h-3.5 rounded accent-[var(--accent)]"
+                  />
+                  <img src={flagIconUrl(c)} alt="" className="w-4 h-3 rounded-sm" />
+                  {countryName(c, lang)}
+                </label>
+              )
+            })}
+          </div>
+          {routing.directCountries.length > 0 && (
+            <div className="-mt-3 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
               {geoUpdated > 0 && <span>{t('geoUpdated')}: {new Date(geoUpdated).toLocaleString(lang)}</span>}
               <button onClick={handleUpdateGeo} disabled={geoUpdating} className="text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
                 {geoUpdating ? t('geoUpdating') : t('geoUpdate')}

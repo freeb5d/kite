@@ -31,14 +31,14 @@ type Options struct {
 	// Only safe where xray's own sockets bypass the TUN (Android).
 	DirectPrivate bool
 
-	// DirectIran sends Iranian sites out directly: .ir ones and, with
-	// IranGeo, those listed in xray's geoip.dat/geosite.dat, which must then
-	// exist in its asset folder.
-	DirectIran bool
-	IranGeo    bool
-	// IranDNS are the local network's DNS servers, asked directly about
-	// Iranian domains in TUN mode; some only resolve properly inside Iran.
-	IranDNS []string
+	// DirectCountries ("ir", "cn", "ru") have their sites opened directly:
+	// those under the country's own domains and, for the ones also in
+	// GeoCountries, those in its list files, which must then exist.
+	DirectCountries []string
+	GeoCountries    []string
+	// LocalDNS are the local network's DNS servers, asked directly about
+	// those countries' domains in TUN mode; some only resolve inside them.
+	LocalDNS []string
 
 	// SplitMode picks which apps use the TUN: SplitInclude, SplitExclude or
 	// "" for all. SplitApps holds program names ("chrome.exe") and folders
@@ -93,7 +93,7 @@ func Build(server profile.Server, o Options) ([]byte, error) {
 			"tag": "tun-in", "protocol": "tun", "port": 0,
 			"settings": map[string]interface{}{"name": name, "MTU": 1500},
 		}
-		if o.DirectIran {
+		if len(o.DirectCountries) > 0 {
 			// Read the site's name from the connection, for routing only.
 			tun["sniffing"] = map[string]interface{}{
 				"enabled": true, "destOverride": []string{"http", "tls"}, "routeOnly": true,
@@ -131,18 +131,18 @@ func Build(server profile.Server, o Options) ([]byte, error) {
 	// query as its own connection: answers are cached and lookups share
 	// one encrypted DoH connection through the proxy.
 	interceptDNS := o.TUN || server.Protocol == "ssh"
-	if interceptDNS || o.DirectIran {
+	if interceptDNS || len(o.DirectCountries) > 0 {
 		upstreams := []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"}
 		if server.Protocol == "ssh" {
 			upstreams = []string{"tcp://1.1.1.1", "tcp://8.8.8.8"}
 		}
 		servers := []interface{}{}
-		if o.DirectIran && o.TUN {
-			for _, ip := range o.IranDNS {
+		if len(o.DirectCountries) > 0 && o.TUN {
+			for _, ip := range o.LocalDNS {
 				// Short timeout: after moving to another network this server
 				// may be gone, and the encrypted ones above take over.
 				servers = append(servers, map[string]interface{}{
-					"address": ip, "domains": iranDomains, "skipFallback": true,
+					"address": ip, "domains": topLevelDomains(o.DirectCountries), "skipFallback": true,
 					"tag": "dns-direct", "timeoutMs": 1500,
 				})
 			}
@@ -157,7 +157,7 @@ func Build(server profile.Server, o Options) ([]byte, error) {
 		// prefer IPv6 (YouTube, Google) would otherwise fail their handshakes.
 		config["dns"] = map[string]interface{}{"servers": servers, "queryStrategy": "UseIPv4", "tag": "dns-in"}
 		routing := map[string]interface{}{"rules": routingRules(o, interceptDNS)}
-		if o.DirectIran && !o.TUN {
+		if len(o.DirectCountries) > 0 && !o.TUN {
 			// Proxied apps hand over names, not addresses, so names have to
 			// be looked up (through the proxy) to compare their address.
 			routing["domainStrategy"] = "IPIfNonMatch"

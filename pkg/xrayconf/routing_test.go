@@ -1,4 +1,4 @@
-package xrayconf
+package xrayconf_test
 
 import (
 	"bytes"
@@ -19,6 +19,7 @@ import (
 
 	"github.com/freeb5d/kite/internal/geo"
 	"github.com/freeb5d/kite/pkg/profile"
+	. "github.com/freeb5d/kite/pkg/xrayconf"
 )
 
 // router builds the config for o and returns where a connection would go.
@@ -67,41 +68,59 @@ func expect(t *testing.T, name, got, want string) {
 	}
 }
 
-func TestDirectIran(t *testing.T) {
+func TestDirectCountries(t *testing.T) {
+	all := []string{"ir", "cn", "ru"}
 	dir := t.TempDir()
-	if err := geo.Update(dir, ""); err != nil {
+	geo.Use(dir)
+	if len(geo.Stale(dir, all)) != 3 || len(geo.Ready(dir, all)) != 0 {
+		t.Fatal("missing lists should be stale and not ready")
+	}
+	if err := geo.Update(dir, all, ""); err != nil {
 		t.Fatal(err)
 	}
-	geo.Use(dir)
-	if geo.Stale(dir) {
-		t.Error("files are stale right after an update")
+	if len(geo.Stale(dir, all)) != 0 || len(geo.Ready(dir, all)) != 3 {
+		t.Fatal("fresh lists should be ready and not stale")
 	}
-	none := net.Destination{}
-	const iran, abroad = "2.144.1.1", "93.184.216.34"
-	pick := router(t, Options{TUN: true, DirectIran: true, IranGeo: true, IranDNS: []string{"192.168.1.1"}})
-	expect(t, "Iranian .com site", pick("tun-in", none, tcp(abroad), "www.digikala.com"), "direct")
-	expect(t, "Telegram", pick("tun-in", none, tcp(abroad), "web.telegram.org"), "proxy")
-	expect(t, "Iranian address", pick("tun-in", none, tcp(iran), ""), "direct")
-	expect(t, "Iranian QUIC", pick("tun-in", none, udp(iran, 443), ""), "direct")
-	expect(t, ".ir site hosted abroad", pick("tun-in", none, tcp(abroad), "www.example.ir"), "direct")
-	expect(t, "foreign site", pick("tun-in", none, tcp(abroad), "example.com"), "proxy")
-	expect(t, "name merely ending in ir", pick("tun-in", none, tcp(abroad), "example.fakeir"), "proxy")
-	expect(t, "foreign QUIC", pick("tun-in", none, udp(abroad, 443), ""), "block")
-	expect(t, "app's DNS", pick("tun-in", none, udp("1.1.1.1", 53), ""), "dns-out")
-	expect(t, "local DNS lookup", pick("dns-direct", none, udp("192.168.1.1", 53), ""), "direct")
-	expect(t, "encrypted DNS lookup", pick("dns-in", none, tcp("1.1.1.1"), ""), "proxy")
 
-	pick = router(t, Options{HTTPPort: 2080, DirectIran: true, IranGeo: true})
-	expect(t, "proxy mode, .ir", pick("http-in", none, net.TCPDestination(net.DomainAddress("example.ir"), 443), ""), "direct")
-	expect(t, "proxy mode, Iranian address", pick("http-in", none, tcp(iran), ""), "direct")
-	expect(t, "proxy mode, foreign", pick("http-in", none, tcp(abroad), ""), "proxy")
-	expect(t, "proxy mode, DNS lookup", pick("dns-in", none, tcp("1.1.1.1"), ""), "proxy")
+	none := net.Destination{}
+	const abroad = "93.184.216.34"
+	samples := map[string]struct{ ip, tld, com string }{
+		"ir": {"2.144.1.1", "www.example.ir", "www.digikala.com"},
+		"cn": {"114.114.114.114", "www.example.cn", "www.baidu.com"},
+		"ru": {"77.88.8.8", "www.example.ru", "vk.com"},
+	}
+	for _, chosen := range all {
+		one := []string{chosen}
+		tun := router(t, Options{TUN: true, DirectCountries: one, GeoCountries: one, LocalDNS: []string{"192.168.1.1"}})
+		prx := router(t, Options{HTTPPort: 2080, DirectCountries: one, GeoCountries: one})
+		for c, s := range samples {
+			want := "proxy"
+			if c == chosen {
+				want = "direct"
+			}
+			name := chosen + " direct, " + c + " "
+			expect(t, name+"address", tun("tun-in", none, tcp(s.ip), ""), want)
+			expect(t, name+"domain", tun("tun-in", none, tcp(abroad), s.tld), want)
+			expect(t, name+".com", tun("tun-in", none, tcp(abroad), s.com), want)
+			expect(t, name+"address, proxy mode", prx("http-in", none, tcp(s.ip), ""), want)
+			if c == chosen { // other names would need a live DNS lookup
+				expect(t, name+".com, proxy mode", prx("http-in", none, net.TCPDestination(net.DomainAddress(s.com), 443), ""), want)
+			}
+		}
+		for _, site := range []string{"web.telegram.org", "www.youtube.com", "www.google.com", "www.instagram.com"} {
+			expect(t, chosen+" direct, "+site, tun("tun-in", none, tcp(abroad), site), "proxy")
+		}
+		expect(t, "foreign QUIC", tun("tun-in", none, udp(abroad, 443), ""), "block")
+		expect(t, "app's DNS", tun("tun-in", none, udp("1.1.1.1", 53), ""), "dns-out")
+		expect(t, "local DNS lookup", tun("dns-direct", none, udp("192.168.1.1", 53), ""), "direct")
+		expect(t, "encrypted DNS lookup", tun("dns-in", none, tcp("1.1.1.1"), ""), "proxy")
+	}
+	router(t, Options{TUN: true, DirectCountries: all, GeoCountries: all}) // all together load
 }
 
-// Before the lists are downloaded, .ir still works.
-func TestDirectIranWithoutLists(t *testing.T) {
-	geo.Use(t.TempDir())
-	pick := router(t, Options{TUN: true, DirectIran: true})
+// Before the lists are downloaded, the country's own domains still work.
+func TestDirectCountryWithoutLists(t *testing.T) {
+	pick := router(t, Options{TUN: true, DirectCountries: []string{"ir"}})
 	expect(t, ".ir site", pick("tun-in", net.Destination{}, tcp("93.184.216.34"), "example.ir"), "direct")
 	expect(t, "foreign site", pick("tun-in", net.Destination{}, tcp("93.184.216.34"), "example.com"), "proxy")
 }

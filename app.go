@@ -382,47 +382,64 @@ func (a *App) SetPorts(http, socks int) error {
 func (a *App) Routing() xray.Routing { return xray.LoadRouting() }
 
 // SetRouting saves what is kept out of the tunnel (used from the next
-// connection; the UI reconnects). Turning on direct Iranian sites for the
-// first time downloads their lists.
+// connection; the UI reconnects). Choosing a country for the first time
+// downloads its site lists.
 func (a *App) SetRouting(r xray.Routing) error {
-	if r.DirectIran && geo.Updated(xray.GeoDir()).IsZero() {
-		if _, err := a.UpdateGeo(); err != nil {
+	var missing []string
+	for _, c := range r.DirectCountries {
+		if geo.Updated(xray.GeoDir(), c).IsZero() {
+			missing = append(missing, c)
+		}
+	}
+	if len(missing) > 0 {
+		if err := a.updateGeo(missing); err != nil {
 			return err
 		}
 	}
 	return xray.SaveRouting(r)
 }
 
-// GeoUpdated returns when the lists of Iranian sites were last downloaded
-// (unix ms), 0 if never.
+// GeoUpdated returns when the chosen countries' site lists were last
+// downloaded (unix ms, the oldest one), 0 if never.
 func (a *App) GeoUpdated() int64 {
-	at := geo.Updated(xray.GeoDir())
-	if at.IsZero() {
-		return 0
+	var oldest int64
+	for _, c := range xray.LoadRouting().DirectCountries {
+		at := geo.Updated(xray.GeoDir(), c)
+		if at.IsZero() {
+			return 0
+		}
+		if ms := at.UnixMilli(); oldest == 0 || ms < oldest {
+			oldest = ms
+		}
 	}
-	return at.UnixMilli()
+	return oldest
 }
 
-// UpdateGeo downloads the newest lists of Iranian sites from GitHub (through
-// the tunnel while connected); they're used from the next connection.
+// UpdateGeo downloads the newest lists of the chosen countries; they're used
+// from the next connection.
 func (a *App) UpdateGeo() (int64, error) {
-	proxy := ""
-	if a.manager.Status().State == xray.StateRunning {
-		proxy = fmt.Sprintf("127.0.0.1:%d", xray.HTTPInboundPort)
-	}
-	if err := geo.Update(xray.GeoDir(), proxy); err != nil {
+	if err := a.updateGeo(xray.LoadRouting().DirectCountries); err != nil {
 		return 0, err
 	}
 	return a.GeoUpdated(), nil
 }
 
-// keepGeoFresh updates the lists daily while the option is on. It looks
-// every few minutes, so a failed try (offline, GitHub blocked until the VPN
-// connects) is soon repeated.
+// updateGeo goes through the tunnel while connected.
+func (a *App) updateGeo(countries []string) error {
+	proxy := ""
+	if a.manager.Status().State == xray.StateRunning {
+		proxy = fmt.Sprintf("127.0.0.1:%d", xray.HTTPInboundPort)
+	}
+	return geo.Update(xray.GeoDir(), countries, proxy)
+}
+
+// keepGeoFresh updates the chosen countries' lists daily. It looks every few
+// minutes, so a failed try (offline, GitHub blocked until the VPN connects)
+// is soon repeated.
 func (a *App) keepGeoFresh() {
 	for {
-		if xray.LoadRouting().DirectIran && geo.Stale(xray.GeoDir()) {
-			_, _ = a.UpdateGeo()
+		if stale := geo.Stale(xray.GeoDir(), xray.LoadRouting().DirectCountries); len(stale) > 0 {
+			_ = a.updateGeo(stale)
 		}
 		time.Sleep(10 * time.Minute)
 	}

@@ -64,12 +64,12 @@ func SetPorts(http, socks int) error {
 // Routing is what the user chose to keep out of the tunnel. It's kept in
 // routing.json in Kite's config folder and used from the next connection.
 type Routing struct {
-	DirectIran bool     `json:"directIran"`
-	SplitMode  string   `json:"splitMode"` // "", "include" or "exclude"
-	SplitApps  []string `json:"splitApps"` // "chrome.exe" or "C:/Games/"
+	DirectCountries []string `json:"directCountries"` // "ir", "cn", "ru"
+	SplitMode       string   `json:"splitMode"`       // "", "include" or "exclude"
+	SplitApps       []string `json:"splitApps"`       // "chrome.exe" or "C:/Games/"
 }
 
-// GeoDir is where the lists of Iranian sites are kept.
+// GeoDir is where the country site lists are kept.
 func GeoDir() string { return filepath.Join(filepath.Dir(portsFile()), "geo") }
 
 func routingFile() string { return filepath.Join(filepath.Dir(portsFile()), "routing.json") }
@@ -80,6 +80,9 @@ func LoadRouting() Routing {
 	if b, err := os.ReadFile(routingFile()); err == nil {
 		_ = json.Unmarshal(b, &r)
 	}
+	if r.DirectCountries == nil {
+		r.DirectCountries = []string{}
+	}
 	if r.SplitApps == nil {
 		r.SplitApps = []string{}
 	}
@@ -88,6 +91,11 @@ func LoadRouting() Routing {
 
 // SaveRouting validates and saves r.
 func SaveRouting(r Routing) error {
+	for _, c := range r.DirectCountries {
+		if !xrayconf.KnownCountry(c) {
+			return fmt.Errorf("unknown country %q", c)
+		}
+	}
 	switch r.SplitMode {
 	case "":
 	case xrayconf.SplitInclude, xrayconf.SplitExclude:
@@ -175,22 +183,22 @@ func buildJSON(server profile.Server, mode Mode, tunName string, sshBridgePort i
 	r := LoadRouting()
 	geo.Use(GeoDir())
 	var localDNS []string
-	if r.DirectIran && mode == ModeTUN {
+	if len(r.DirectCountries) > 0 && mode == ModeTUN {
 		localDNS = system.PhysicalDNS()
 	}
 	return xrayconf.Build(server, xrayconf.Options{
-		DirectIran:    r.DirectIran,
-		IranGeo:       r.DirectIran && !geo.Updated(GeoDir()).IsZero(),
-		IranDNS:       localDNS,
-		SplitMode:     r.SplitMode,
-		SplitApps:     r.SplitApps,
-		HTTPPort:      HTTPInboundPort,
-		SOCKSPort:     SOCKSInboundPort,
-		TUN:           mode == ModeTUN,
-		TUNName:       tunName,
-		LogPath:       LogFilePath(),
-		LogLevel:      logLevel(),
-		SSHBridgePort: sshBridgePort,
+		DirectCountries: r.DirectCountries,
+		GeoCountries:    geo.Ready(GeoDir(), r.DirectCountries),
+		LocalDNS:        localDNS,
+		SplitMode:       r.SplitMode,
+		SplitApps:       r.SplitApps,
+		HTTPPort:        HTTPInboundPort,
+		SOCKSPort:       SOCKSInboundPort,
+		TUN:             mode == ModeTUN,
+		TUNName:         tunName,
+		LogPath:         LogFilePath(),
+		LogLevel:        logLevel(),
+		SSHBridgePort:   sshBridgePort,
 	})
 }
 
