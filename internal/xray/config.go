@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/freeb5d/kite/internal/geo"
 	"github.com/freeb5d/kite/internal/system"
+	"github.com/freeb5d/kite/pkg/geo"
 	"github.com/freeb5d/kite/pkg/profile"
 	"github.com/freeb5d/kite/pkg/xrayconf"
 )

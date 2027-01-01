@@ -17,7 +17,7 @@ import (
 	routingsession "github.com/xtls/xray-core/features/routing/session"
 	"github.com/xtls/xray-core/infra/conf/serial"
 
-	"github.com/freeb5d/kite/internal/geo"
+	"github.com/freeb5d/kite/pkg/geo"
 	"github.com/freeb5d/kite/pkg/profile"
 	. "github.com/freeb5d/kite/pkg/xrayconf"
 )

@@ -17,11 +17,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/freeb5d/kite/internal/geo"
 	"github.com/freeb5d/kite/internal/system"
 	"github.com/freeb5d/kite/internal/tray"
 	"github.com/freeb5d/kite/internal/update"
 	"github.com/freeb5d/kite/internal/xray"
+	"github.com/freeb5d/kite/pkg/geo"
 	"github.com/freeb5d/kite/pkg/probe"
 	"github.com/freeb5d/kite/pkg/profile"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
