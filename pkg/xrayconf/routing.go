@@ -1,18 +1,7 @@
 package xrayconf
 
-import (
-	_ "embed"
-	"strings"
-)
-
-// iran.txt lists the IPv4 ranges registered to Iran in RIPE NCC's public
-// delegation statistics (delegated-ripencc-extended-latest), merged.
-//
-//go:embed iran.txt
-var iranRanges string
-
-// iranDomains are Iran's top-level domains (.ir and its Persian form).
-// Iranian sites under other domains are recognised by their address.
+// iranDomains are Iran's top-level domains (.ir and its Persian form); sites
+// under other domains come from the geo files (Options.IranGeo).
 var iranDomains = []string{"domain:ir", "domain:xn--mgba3a4f16a"}
 
 // Values for Options.SplitMode.
@@ -49,7 +38,10 @@ func routingRules(o Options, interceptDNS bool) []rule {
 	}
 	if o.DirectIran {
 		add("direct", rule{"domain": iranDomains})
-		add("direct", rule{"ip": strings.Fields(iranRanges)})
+		if o.IranGeo {
+			add("direct", rule{"domain": []string{"geosite:category-ir"}})
+			add("direct", rule{"ip": []string{"geoip:ir"}})
+		}
 	}
 	if include {
 		// "self/" is Kite: its update checks and subscriptions stay tunnelled.

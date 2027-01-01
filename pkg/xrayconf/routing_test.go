@@ -17,6 +17,7 @@ import (
 	routingsession "github.com/xtls/xray-core/features/routing/session"
 	"github.com/xtls/xray-core/infra/conf/serial"
 
+	"github.com/freeb5d/kite/internal/geo"
 	"github.com/freeb5d/kite/pkg/profile"
 )
 
@@ -67,9 +68,19 @@ func expect(t *testing.T, name, got, want string) {
 }
 
 func TestDirectIran(t *testing.T) {
+	dir := t.TempDir()
+	if err := geo.Update(dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	geo.Use(dir)
+	if geo.Stale(dir) {
+		t.Error("files are stale right after an update")
+	}
 	none := net.Destination{}
 	const iran, abroad = "2.144.1.1", "93.184.216.34"
-	pick := router(t, Options{TUN: true, DirectIran: true, IranDNS: []string{"192.168.1.1"}})
+	pick := router(t, Options{TUN: true, DirectIran: true, IranGeo: true, IranDNS: []string{"192.168.1.1"}})
+	expect(t, "Iranian .com site", pick("tun-in", none, tcp(abroad), "www.digikala.com"), "direct")
+	expect(t, "Telegram", pick("tun-in", none, tcp(abroad), "web.telegram.org"), "proxy")
 	expect(t, "Iranian address", pick("tun-in", none, tcp(iran), ""), "direct")
 	expect(t, "Iranian QUIC", pick("tun-in", none, udp(iran, 443), ""), "direct")
 	expect(t, ".ir site hosted abroad", pick("tun-in", none, tcp(abroad), "www.example.ir"), "direct")
@@ -80,11 +91,19 @@ func TestDirectIran(t *testing.T) {
 	expect(t, "local DNS lookup", pick("dns-direct", none, udp("192.168.1.1", 53), ""), "direct")
 	expect(t, "encrypted DNS lookup", pick("dns-in", none, tcp("1.1.1.1"), ""), "proxy")
 
-	pick = router(t, Options{HTTPPort: 2080, DirectIran: true})
+	pick = router(t, Options{HTTPPort: 2080, DirectIran: true, IranGeo: true})
 	expect(t, "proxy mode, .ir", pick("http-in", none, net.TCPDestination(net.DomainAddress("example.ir"), 443), ""), "direct")
 	expect(t, "proxy mode, Iranian address", pick("http-in", none, tcp(iran), ""), "direct")
 	expect(t, "proxy mode, foreign", pick("http-in", none, tcp(abroad), ""), "proxy")
 	expect(t, "proxy mode, DNS lookup", pick("dns-in", none, tcp("1.1.1.1"), ""), "proxy")
+}
+
+// Before the lists are downloaded, .ir still works.
+func TestDirectIranWithoutLists(t *testing.T) {
+	geo.Use(t.TempDir())
+	pick := router(t, Options{TUN: true, DirectIran: true})
+	expect(t, ".ir site", pick("tun-in", net.Destination{}, tcp("93.184.216.34"), "example.ir"), "direct")
+	expect(t, "foreign site", pick("tun-in", net.Destination{}, tcp("93.184.216.34"), "example.com"), "proxy")
 }
 
 func TestSplitTunnel(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/freeb5d/kite/internal/geo"
 	"github.com/freeb5d/kite/internal/system"
 	"github.com/freeb5d/kite/pkg/profile"
 	"github.com/freeb5d/kite/pkg/xrayconf"
@@ -67,6 +68,9 @@ type Routing struct {
 	SplitMode  string   `json:"splitMode"` // "", "include" or "exclude"
 	SplitApps  []string `json:"splitApps"` // "chrome.exe" or "C:/Games/"
 }
+
+// GeoDir is where the lists of Iranian sites are kept.
+func GeoDir() string { return filepath.Join(filepath.Dir(portsFile()), "geo") }
 
 func routingFile() string { return filepath.Join(filepath.Dir(portsFile()), "routing.json") }
 
@@ -169,12 +173,14 @@ func trimLog(path string) {
 func buildJSON(server profile.Server, mode Mode, tunName string, sshBridgePort int) ([]byte, error) {
 	trimLog(LogFilePath())
 	r := LoadRouting()
+	geo.Use(GeoDir())
 	var localDNS []string
 	if r.DirectIran && mode == ModeTUN {
 		localDNS = system.PhysicalDNS()
 	}
 	return xrayconf.Build(server, xrayconf.Options{
 		DirectIran:    r.DirectIran,
+		IranGeo:       r.DirectIran && !geo.Updated(GeoDir()).IsZero(),
 		IranDNS:       localDNS,
 		SplitMode:     r.SplitMode,
 		SplitApps:     r.SplitApps,

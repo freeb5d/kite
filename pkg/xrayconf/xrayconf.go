@@ -31,8 +31,11 @@ type Options struct {
 	// Only safe where xray's own sockets bypass the TUN (Android).
 	DirectPrivate bool
 
-	// DirectIran sends Iranian sites (by domain and address) out directly.
+	// DirectIran sends Iranian sites out directly: .ir ones and, with
+	// IranGeo, those listed in xray's geoip.dat/geosite.dat, which must then
+	// exist in its asset folder.
 	DirectIran bool
+	IranGeo    bool
 	// IranDNS are the local network's DNS servers, asked directly about
 	// Iranian domains in TUN mode; some only resolve properly inside Iran.
 	IranDNS []string

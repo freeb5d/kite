@@ -11,6 +11,9 @@ export const LANGUAGES = [
 
 const dict = {
   en: {
+    geoUpdated: 'List updated',
+    geoUpdate: 'Update list',
+    geoUpdating: 'Updating…',
     directIran: 'Open Iranian sites directly',
     splitTunnel: 'Split tunnel',
     splitOff: 'Off',
@@ -159,6 +162,9 @@ const dict = {
     updateFailed: (msg) => `Update failed: ${msg}`,
   },
   zh: {
+    geoUpdated: '列表更新于',
+    geoUpdate: '更新列表',
+    geoUpdating: '正在更新…',
     directIran: '直接打开伊朗网站',
     splitTunnel: '分应用代理',
     splitOff: '关闭',
@@ -307,6 +313,9 @@ const dict = {
     updateFailed: (msg) => `更新失败：${msg}`,
   },
   fa: {
+    geoUpdated: 'آپدیت لیست',
+    geoUpdate: 'آپدیت کن',
+    geoUpdating: 'در حال آپدیت…',
     directIran: 'باز کردن مستقیم سایت‌های ایرانی',
     splitTunnel: 'تونل برنامه‌ها',
     splitOff: 'خاموش',
@@ -455,6 +464,9 @@ const dict = {
     updateFailed: (msg) => `به‌روزرسانی ناموفق بود: ${msg}`,
   },
   tr: {
+    geoUpdated: 'Liste güncellendi',
+    geoUpdate: 'Listeyi güncelle',
+    geoUpdating: 'Güncelleniyor…',
     directIran: 'İran sitelerini doğrudan aç',
     splitTunnel: 'Uygulama tüneli',
     splitOff: 'Kapalı',
@@ -603,6 +615,9 @@ const dict = {
     updateFailed: (msg) => `Güncelleme başarısız: ${msg}`,
   },
   ar: {
+    geoUpdated: 'آخر تحديث للقائمة',
+    geoUpdate: 'تحديث القائمة',
+    geoUpdating: 'جارٍ التحديث…',
     directIran: 'فتح المواقع الإيرانية مباشرة',
     splitTunnel: 'نفق التطبيقات',
     splitOff: 'إيقاف',
@@ -751,6 +766,9 @@ const dict = {
     updateFailed: (msg) => `فشل التحديث: ${msg}`,
   },
   fr: {
+    geoUpdated: 'Liste mise à jour',
+    geoUpdate: 'Mettre à jour la liste',
+    geoUpdating: 'Mise à jour…',
     directIran: 'Ouvrir les sites iraniens en direct',
     splitTunnel: 'Tunnel par application',
     splitOff: 'Désactivé',
@@ -899,6 +917,9 @@ const dict = {
     updateFailed: (msg) => `Échec de la mise à jour : ${msg}`,
   },
   de: {
+    geoUpdated: 'Liste aktualisiert',
+    geoUpdate: 'Liste aktualisieren',
+    geoUpdating: 'Wird aktualisiert…',
     directIran: 'Iranische Seiten direkt öffnen',
     splitTunnel: 'Split-Tunnel',
     splitOff: 'Aus',
@@ -1047,6 +1068,9 @@ const dict = {
     updateFailed: (msg) => `Update fehlgeschlagen: ${msg}`,
   },
   ru: {
+    geoUpdated: 'Список обновлён',
+    geoUpdate: 'Обновить список',
+    geoUpdating: 'Обновление…',
     directIran: 'Открывать иранские сайты напрямую',
     splitTunnel: 'Раздельный туннель',
     splitOff: 'Выкл.',

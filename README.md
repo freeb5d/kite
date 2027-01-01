@@ -50,7 +50,7 @@ in one click.
 - **System proxy integration** — Connect/Disconnect toggles the OS HTTP proxy automatically (per-user registry on Windows, no elevation needed)
 - **TUN mode (Windows)** — routes all system traffic through a virtual network adapter (xray-core's TUN with the bundled WinTun driver), instead of just apps that honor a proxy setting. Works with every server type, including `headerType=http`. DNS goes through the tunnel too. Needs administrator privileges; Kite can relaunch itself elevated with one click
 - **Split tunnel (Windows, TUN mode)** — only the apps you pick use the VPN, or everything except them; pick running apps, a program file or a whole folder
-- **Direct Iranian sites** — optionally opens .ir sites and sites hosted in Iran (by RIPE NCC address data) outside the VPN
+- **Direct Iranian sites** — optionally opens .ir sites and sites hosted in Iran outside the VPN, using geo lists from [Iran-v2ray-rules](https://github.com/Chocolate4U/Iran-v2ray-rules) that update daily
 - **Kill switch (Windows)** — blocks all outbound traffic except Kite's own while connected, by switching Windows Firewall's default outbound policy to block, so an app that ignores the system proxy (or a crashed xray process) can't leak traffic outside the tunnel. Same admin requirement as TUN mode
 - **System tray** — closing the window hides it to the tray instead of quitting, so an active connection keeps running; the tray menu has Show Kite, Disconnect, and Quit Kite
 - **Built-in diagnostics** — a Test button makes a real request through the tunnel and reports the actual result; a log viewer surfaces xray-core's own debug log inline

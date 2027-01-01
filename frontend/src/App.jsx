@@ -21,6 +21,8 @@ import {
   SetPorts,
   Routing,
   SetRouting,
+  GeoUpdated,
+  UpdateGeo,
   SetLogCriticalOnly,
   ClearLog,
   Status,
@@ -516,6 +518,24 @@ export default function App() {
   // What stays out of the tunnel; saved by the Go side.
   const [routing, setRouting] = useState({ directIran: false, splitMode: '', splitApps: [] })
   const [splitOpen, setSplitOpen] = useState(false)
+  // Lists of Iranian sites: last download (unix ms, 0 = never).
+  const [geoUpdated, setGeoUpdated] = useState(0)
+  const [geoUpdating, setGeoUpdating] = useState(false)
+  useEffect(() => {
+    GeoUpdated().then(setGeoUpdated).catch(() => {})
+  }, [routing, status.since])
+
+  async function handleUpdateGeo() {
+    setError('')
+    setGeoUpdating(true)
+    try {
+      setGeoUpdated(await UpdateGeo())
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setGeoUpdating(false)
+    }
+  }
   useEffect(() => {
     Routing().then(setRouting).catch(() => {})
   }, [])
@@ -1751,6 +1771,14 @@ export default function App() {
             />
             {t('directIran')}
           </label>
+          {routing.directIran && (
+            <div className="-mt-4 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
+              {geoUpdated > 0 && <span>{t('geoUpdated')}: {new Date(geoUpdated).toLocaleString(lang)}</span>}
+              <button onClick={handleUpdateGeo} disabled={geoUpdating} className="text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
+                {geoUpdating ? t('geoUpdating') : t('geoUpdate')}
+              </button>
+            </div>
+          )}
 
           {platform === 'windows' && (isRunning ? status.mode : mode) === 'tun' && (
             <button

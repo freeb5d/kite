@@ -6,7 +6,7 @@ All notable changes to Kite are documented here. Versions correspond to
 ## 🔀 v0.29.0 — Split tunnel and direct Iranian sites
 
 - **Split tunnel (Windows, TUN mode):** choose which apps use the VPN: only the ones you pick, or everything except them. Pick from the running apps, or add a program file or a whole game folder. It works together with the kill switch.
-- **Open Iranian sites directly:** a new switch sends .ir sites and sites hosted in Iran outside the VPN, in both TUN and proxy mode.
+- **Open Iranian sites directly:** a new switch sends .ir sites and sites hosted in Iran outside the VPN, in both TUN and proxy mode. The site list is downloaded from GitHub, updates itself daily, and has an update button.
 - Both are off by default. Changing them while connected reconnects by itself.
 - Fixed Hysteria2 and mKCP servers that could not connect.
 

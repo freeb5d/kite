@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/freeb5d/kite/internal/geo"
 	"github.com/freeb5d/kite/internal/system"
 	"github.com/freeb5d/kite/internal/tray"
 	"github.com/freeb5d/kite/internal/update"
@@ -60,6 +61,8 @@ func (a *App) startup(ctx context.Context) {
 	if system.KillSwitchActive() {
 		_ = system.DisableKillSwitch()
 	}
+
+	go a.keepGeoFresh()
 
 	go tray.Start(trayIconPNG,
 		func() { // Show Kite
@@ -379,8 +382,51 @@ func (a *App) SetPorts(http, socks int) error {
 func (a *App) Routing() xray.Routing { return xray.LoadRouting() }
 
 // SetRouting saves what is kept out of the tunnel (used from the next
-// connection; the UI reconnects).
-func (a *App) SetRouting(r xray.Routing) error { return xray.SaveRouting(r) }
+// connection; the UI reconnects). Turning on direct Iranian sites for the
+// first time downloads their lists.
+func (a *App) SetRouting(r xray.Routing) error {
+	if r.DirectIran && geo.Updated(xray.GeoDir()).IsZero() {
+		if _, err := a.UpdateGeo(); err != nil {
+			return err
+		}
+	}
+	return xray.SaveRouting(r)
+}
+
+// GeoUpdated returns when the lists of Iranian sites were last downloaded
+// (unix ms), 0 if never.
+func (a *App) GeoUpdated() int64 {
+	at := geo.Updated(xray.GeoDir())
+	if at.IsZero() {
+		return 0
+	}
+	return at.UnixMilli()
+}
+
+// UpdateGeo downloads the newest lists of Iranian sites from GitHub (through
+// the tunnel while connected); they're used from the next connection.
+func (a *App) UpdateGeo() (int64, error) {
+	proxy := ""
+	if a.manager.Status().State == xray.StateRunning {
+		proxy = fmt.Sprintf("127.0.0.1:%d", xray.HTTPInboundPort)
+	}
+	if err := geo.Update(xray.GeoDir(), proxy); err != nil {
+		return 0, err
+	}
+	return a.GeoUpdated(), nil
+}
+
+// keepGeoFresh updates the lists daily while the option is on. It looks
+// every few minutes, so a failed try (offline, GitHub blocked until the VPN
+// connects) is soon repeated.
+func (a *App) keepGeoFresh() {
+	for {
+		if xray.LoadRouting().DirectIran && geo.Stale(xray.GeoDir()) {
+			_, _ = a.UpdateGeo()
+		}
+		time.Sleep(10 * time.Minute)
+	}
+}
 
 // RunningApps lists the programs open now, for the split tunnel picker.
 func (a *App) RunningApps() []string { return system.RunningApps() }
