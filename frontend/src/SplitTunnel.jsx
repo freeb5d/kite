@@ -51,7 +51,7 @@ export default function SplitTunnel({ initial, t, onSave, onCancel }) {
           {modes.map(([value, label]) => (
             <label key={value} className="flex items-center gap-2 text-xs cursor-pointer">
               <input type="radio" name="split-mode" checked={mode === value} onChange={() => setMode(value)} className="accent-[var(--accent)]" />
-              {label}
+              <span dir="auto">{label}</span>
             </label>
           ))}
         </div>

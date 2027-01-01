@@ -91,7 +91,7 @@ const FLAGS = import.meta.glob('/node_modules/flag-icons/flags/4x3/*.svg', { eag
 function SettingRow({ as: Tag = 'div', label, children }) {
   return (
     <Tag className="flex items-center justify-between gap-4 py-3">
-      <span className="text-xs font-medium">{label}</span>
+      <span dir="auto" className="text-xs font-medium">{label}</span>
       {children}
     </Tag>
   )
@@ -1950,7 +1950,7 @@ export default function App() {
             <div className="min-h-0 overflow-y-auto px-5 divide-y divide-[var(--border)]">
               <div className="py-3">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs font-medium">{t('directSites')}</span>
+                  <span dir="auto" className="text-xs font-medium">{t('directSites')}</span>
                   {!geoDownloading && routing.directCountries.length > 0 && (
                     <button onClick={handleUpdateGeo} disabled={geoUpdating || isBusy} className="flex items-center gap-1.5 text-xs text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
                       {geoUpdating && <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />}
@@ -1993,6 +1993,7 @@ export default function App() {
               {platform === 'windows' && (
                 <SettingRow label={`${t('splitTunnel')} (TUN)`}>
                   <button
+                    dir="auto"
                     disabled={isBusy}
                     onClick={() => setSplitOpen(true)}
                     className="rounded-md border border-[var(--border)] px-3 py-1 text-xs hover:bg-[var(--bg-hover)] disabled:opacity-50"
