@@ -521,6 +521,8 @@ export default function App() {
   // Country site lists: last download (unix ms, 0 = never).
   const [geoUpdated, setGeoUpdated] = useState(0)
   const [geoUpdating, setGeoUpdating] = useState(false)
+  // Country whose lists are being downloaded for the first time.
+  const [geoDownloading, setGeoDownloading] = useState('')
   useEffect(() => {
     GeoUpdated().then(setGeoUpdated).catch(() => {})
   }, [routing, status.since])
@@ -1118,7 +1120,9 @@ export default function App() {
     setSplitOpen(false)
     setPending(true)
     try {
+      setGeoDownloading(next.directCountries.find((c) => !routing.directCountries.includes(c)) || '')
       await SetRouting(next)
+      setGeoDownloading('')
       setRouting(next)
       if (isRunning && selected) {
         setTestResult(null)
@@ -1131,6 +1135,7 @@ export default function App() {
       setError(errorText(err))
       setStatus(await Status().catch(() => ({ state: 'stopped' })))
     } finally {
+      setGeoDownloading('')
       setPending(false)
     }
   }
@@ -1769,7 +1774,7 @@ export default function App() {
                 <label key={c} className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={on}
+                    checked={on || geoDownloading === c}
                     disabled={isBusy}
                     onChange={() =>
                       changeRouting({ directCountries: on ? routing.directCountries.filter((x) => x !== c) : [...routing.directCountries, c] })
@@ -1782,10 +1787,17 @@ export default function App() {
               )
             })}
           </div>
-          {routing.directCountries.length > 0 && (
+          {geoDownloading && (
+            <div role="status" className="-mt-3 flex items-center gap-2 text-xs text-[var(--accent)]">
+              <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              {t('geoDownloading')} ({countryName(geoDownloading, lang)})
+            </div>
+          )}
+          {!geoDownloading && routing.directCountries.length > 0 && (
             <div className="-mt-3 flex items-center gap-2 text-[11px] text-[var(--text-faint)]">
               {geoUpdated > 0 && <span>{t('geoUpdated')}: {new Date(geoUpdated).toLocaleString(lang)}</span>}
-              <button onClick={handleUpdateGeo} disabled={geoUpdating} className="text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
+              <button onClick={handleUpdateGeo} disabled={geoUpdating} className="flex items-center gap-1.5 text-[var(--accent)] hover:text-[var(--accent-hover)] disabled:opacity-50">
+                {geoUpdating && <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />}
                 {geoUpdating ? t('geoUpdating') : t('geoUpdate')}
               </button>
             </div>
