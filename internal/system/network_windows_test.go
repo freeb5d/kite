@@ -14,3 +14,16 @@ func TestPhysicalInterface(t *testing.T) {
 	}
 	t.Logf("%s %s", name, NetworkID())
 }
+
+func TestPhysicalDNSAndRunningApps(t *testing.T) {
+	if dns := PhysicalDNS(); len(dns) == 0 {
+		t.Fatal("no DNS server found")
+	} else {
+		t.Log(dns)
+	}
+	if apps := RunningApps(); len(apps) == 0 {
+		t.Fatal("no running apps found")
+	} else {
+		t.Log(apps)
+	}
+}

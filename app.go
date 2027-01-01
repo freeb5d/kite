@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	goruntime "runtime"
 	"strconv"
 	"strings"
@@ -372,6 +373,37 @@ func (a *App) SetPorts(http, socks int) error {
 		return fmt.Errorf("disconnect first to change the ports")
 	}
 	return xray.SetPorts(http, socks)
+}
+
+// Routing returns what is kept out of the tunnel.
+func (a *App) Routing() xray.Routing { return xray.LoadRouting() }
+
+// SetRouting saves what is kept out of the tunnel (used from the next
+// connection; the UI reconnects).
+func (a *App) SetRouting(r xray.Routing) error { return xray.SaveRouting(r) }
+
+// RunningApps lists the programs open now, for the split tunnel picker.
+func (a *App) RunningApps() []string { return system.RunningApps() }
+
+// PickApp asks for a program file and returns its name; empty if cancelled.
+func (a *App) PickApp() (string, error) {
+	path, err := wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Filters: []wailsruntime.FileFilter{{DisplayName: "*.exe", Pattern: "*.exe"}},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	return filepath.Base(path), nil
+}
+
+// PickAppFolder asks for a folder whose programs all count as one app (e.g.
+// a game); empty if cancelled.
+func (a *App) PickAppFolder() (string, error) {
+	path, err := wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{})
+	if err != nil || path == "" {
+		return "", err
+	}
+	return strings.TrimSuffix(filepath.ToSlash(path), "/") + "/", nil
 }
 
 func (a *App) Connect(serverID string, mode string, killSwitch bool) error {

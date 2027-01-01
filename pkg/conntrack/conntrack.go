@@ -117,6 +117,11 @@ func (d *dialer) Dial(ctx context.Context, src net.Address, dest net.Destination
 	mu.Lock()
 	conns[t] = struct{}{}
 	mu.Unlock()
+	// xray's UDP protocols (direct UDP, Hysteria2, mKCP) look for this exact
+	// type, so it's rebuilt around the tracked socket.
+	if w, ok := c.(*internet.PacketConnWrapper); ok {
+		return &internet.PacketConnWrapper{PacketConn: &packetConn{conn: t, pc: w.PacketConn}, Dest: w.Dest}, nil
+	}
 	if pc, ok := c.(gonet.PacketConn); ok {
 		return &packetConn{conn: t, pc: pc}, nil
 	}

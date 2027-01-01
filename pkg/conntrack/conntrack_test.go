@@ -94,3 +94,45 @@ func TestEndedConnectionsAreForgotten(t *testing.T) {
 		t.Fatalf("tracked %d after EOF, want 0", Count())
 	}
 }
+
+// Direct UDP, Hysteria2 and mKCP only work with sockets of this type.
+func TestUDPKeepsXrayType(t *testing.T) {
+	Install()
+	peer, err := gonet.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer peer.Close()
+	port := peer.LocalAddr().(*gonet.UDPAddr).Port
+	before := Count()
+	c, err := internet.DialSystem(context.Background(), net.UDPDestination(net.LocalHostIP, net.Port(port)), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.(*internet.PacketConnWrapper); !ok {
+		t.Fatalf("got %T", c)
+	}
+	if Count() != before+1 {
+		t.Fatal("UDP socket isn't tracked")
+	}
+	if _, err := c.Write([]byte("hi")); err != nil {
+		t.Fatal(err)
+	}
+	b := make([]byte, 8)
+	_ = peer.SetReadDeadline(time.Now().Add(5 * time.Second))
+	n, from, err := peer.ReadFrom(b)
+	if err != nil || string(b[:n]) != "hi" {
+		t.Fatalf("peer got %q, %v", b[:n], err)
+	}
+	if _, err := peer.WriteTo([]byte("yo"), from); err != nil {
+		t.Fatal(err)
+	}
+	_ = c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if n, err := c.Read(b); err != nil || string(b[:n]) != "yo" {
+		t.Fatalf("read %q, %v", b[:n], err)
+	}
+	c.Close()
+	if Count() != before {
+		t.Fatal("closed UDP socket still tracked")
+	}
+}

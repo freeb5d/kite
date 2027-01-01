@@ -3,6 +3,13 @@
 All notable changes to Kite are documented here. Versions correspond to
 [GitHub Releases](https://github.com/freeb5d/kite/releases).
 
+## 🔀 v0.29.0 — Split tunnel and direct Iranian sites
+
+- **Split tunnel (Windows, TUN mode):** choose which apps use the VPN: only the ones you pick, or everything except them. Pick from the running apps, or add a program file or a whole game folder. It works together with the kill switch.
+- **Open Iranian sites directly:** a new switch sends .ir sites and sites hosted in Iran outside the VPN, in both TUN and proxy mode.
+- Both are off by default. Changing them while connected reconnects by itself.
+- Fixed Hysteria2 and mKCP servers that could not connect.
+
 ## 🐛 v0.28.1 — No more freeze when the network drops
 
 - Fixed a freeze with very high CPU and memory use in TUN mode when the network dropped: Kite's own connections could loop back into its own tunnel. They now always use the real network adapter.

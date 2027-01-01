@@ -79,3 +79,38 @@ func PhysicalInterface() (string, error) {
 	physical.err, physical.at = err, time.Now()
 	return physical.name, physical.err
 }
+
+// PhysicalDNS lists the IPv4 DNS servers of the adapter that reaches the
+// internet. Loopback ones are left out: a resolver on this computer would
+// send its own queries into the tunnel.
+func PhysicalDNS() []string {
+	index, _, err := defaultRoute()
+	if err != nil {
+		return nil
+	}
+	size := uint32(16 << 10)
+	var buf []byte
+	for i := 0; i < 3; i++ {
+		buf = make([]byte, size)
+		err = windows.GetAdaptersAddresses(windows.AF_INET, windows.GAA_FLAG_SKIP_ANYCAST|windows.GAA_FLAG_SKIP_MULTICAST, 0,
+			(*windows.IpAdapterAddresses)(unsafe.Pointer(&buf[0])), &size)
+		if err != windows.ERROR_BUFFER_OVERFLOW {
+			break
+		}
+	}
+	if err != nil {
+		return nil
+	}
+	var servers []string
+	for a := (*windows.IpAdapterAddresses)(unsafe.Pointer(&buf[0])); a != nil; a = a.Next {
+		if a.IfIndex != index {
+			continue
+		}
+		for d := a.FirstDnsServerAddress; d != nil; d = d.Next {
+			if ip := d.Address.IP().To4(); ip != nil && !ip.IsLoopback() {
+				servers = append(servers, ip.String())
+			}
+		}
+	}
+	return servers
+}

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/freeb5d/kite/internal/system"
 	"github.com/freeb5d/kite/pkg/profile"
 	"github.com/freeb5d/kite/pkg/xrayconf"
 )
@@ -57,6 +58,47 @@ func SetPorts(http, socks int) error {
 	b, _ := json.Marshal(struct{ HTTP, SOCKS int }{http, socks})
 	_ = os.MkdirAll(filepath.Dir(portsFile()), 0o700)
 	return os.WriteFile(portsFile(), b, 0o600)
+}
+
+// Routing is what the user chose to keep out of the tunnel. It's kept in
+// routing.json in Kite's config folder and used from the next connection.
+type Routing struct {
+	DirectIran bool     `json:"directIran"`
+	SplitMode  string   `json:"splitMode"` // "", "include" or "exclude"
+	SplitApps  []string `json:"splitApps"` // "chrome.exe" or "C:/Games/"
+}
+
+func routingFile() string { return filepath.Join(filepath.Dir(portsFile()), "routing.json") }
+
+// LoadRouting returns the saved choice; everything is tunnelled by default.
+func LoadRouting() Routing {
+	r := Routing{}
+	if b, err := os.ReadFile(routingFile()); err == nil {
+		_ = json.Unmarshal(b, &r)
+	}
+	if r.SplitApps == nil {
+		r.SplitApps = []string{}
+	}
+	return r
+}
+
+// SaveRouting validates and saves r.
+func SaveRouting(r Routing) error {
+	switch r.SplitMode {
+	case "":
+	case xrayconf.SplitInclude, xrayconf.SplitExclude:
+		if len(r.SplitApps) == 0 {
+			return fmt.Errorf("choose at least one app")
+		}
+	default:
+		return fmt.Errorf("unknown split tunnel mode %q", r.SplitMode)
+	}
+	b, err := json.Marshal(r)
+	if err != nil {
+		return err
+	}
+	_ = os.MkdirAll(filepath.Dir(routingFile()), 0o700)
+	return os.WriteFile(routingFile(), b, 0o600)
 }
 
 const (
@@ -126,7 +168,16 @@ func trimLog(path string) {
 
 func buildJSON(server profile.Server, mode Mode, tunName string, sshBridgePort int) ([]byte, error) {
 	trimLog(LogFilePath())
+	r := LoadRouting()
+	var localDNS []string
+	if r.DirectIran && mode == ModeTUN {
+		localDNS = system.PhysicalDNS()
+	}
 	return xrayconf.Build(server, xrayconf.Options{
+		DirectIran:    r.DirectIran,
+		IranDNS:       localDNS,
+		SplitMode:     r.SplitMode,
+		SplitApps:     r.SplitApps,
 		HTTPPort:      HTTPInboundPort,
 		SOCKSPort:     SOCKSInboundPort,
 		TUN:           mode == ModeTUN,

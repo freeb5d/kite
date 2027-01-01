@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"regexp"
 	"slices"
 	"strings"
@@ -365,6 +366,10 @@ func NewProcessNameMatcher(names []string) *ProcessNameMatcher {
 			name = xrayPath
 		}
 		name := filepath.ToSlash(name)
+		// Kite patch: Windows paths and names ignore case.
+		if runtime.GOOS == "windows" {
+			name = strings.ToLower(name)
+		}
 		// /usr/bin/
 		if strings.HasSuffix(name, "/") {
 			folders = append(folders, name)
@@ -411,6 +416,10 @@ func (m *ProcessNameMatcher) Apply(ctx routing.Context) bool {
 			errors.LogError(context.Background(), "Unables to find local process name: ", err)
 		}
 		return false
+	}
+	if runtime.GOOS == "windows" {
+		absPath = strings.ToLower(absPath)
+		name = strings.TrimSuffix(strings.ToLower(name), ".exe")
 	}
 	if m.MatchXraySelf {
 		if pid == os.Getpid() {

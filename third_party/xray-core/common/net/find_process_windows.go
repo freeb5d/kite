@@ -104,6 +104,13 @@ func FindProcess(dest Destination) (PID int, Name string, AbsolutePath string, e
 	s := newSearcher(dest.Network, dest.Address.Family())
 
 	pid, err := s.Search(buf, addr, uint16(port))
+	if err != nil && dest.Network == Network_UDP && family == windows.AF_INET {
+		// Kite patch: a dual-stack UDP socket (bound to [::]) also sends
+		// IPv4, but is only listed in the IPv6 table.
+		if buf6, err6 := getTransportTable(fn, windows.AF_INET6, class); err6 == nil {
+			pid, err = newSearcher(dest.Network, AddressFamilyIPv6).Search(buf6, addr, uint16(port))
+		}
+	}
 	if err != nil {
 		return 0, "", "", err
 	}

@@ -30,6 +30,18 @@ type Options struct {
 	// carrier's internal DNS, ...) out directly instead of via the server.
 	// Only safe where xray's own sockets bypass the TUN (Android).
 	DirectPrivate bool
+
+	// DirectIran sends Iranian sites (by domain and address) out directly.
+	DirectIran bool
+	// IranDNS are the local network's DNS servers, asked directly about
+	// Iranian domains in TUN mode; some only resolve properly inside Iran.
+	IranDNS []string
+
+	// SplitMode picks which apps use the TUN: SplitInclude, SplitExclude or
+	// "" for all. SplitApps holds program names ("chrome.exe") and folders
+	// ("C:/Games/", with the trailing slash). Desktop only.
+	SplitMode string
+	SplitApps []string
 }
 
 var privateNets = []string{
@@ -74,10 +86,17 @@ func Build(server profile.Server, o Options) ([]byte, error) {
 		if name == "" {
 			name = "xray0"
 		}
-		inbounds = append(inbounds, map[string]interface{}{
+		tun := map[string]interface{}{
 			"tag": "tun-in", "protocol": "tun", "port": 0,
 			"settings": map[string]interface{}{"name": name, "MTU": 1500},
-		})
+		}
+		if o.DirectIran {
+			// Read the site's name from the connection, for routing only.
+			tun["sniffing"] = map[string]interface{}{
+				"enabled": true, "destOverride": []string{"http", "tls"}, "routeOnly": true,
+			}
+		}
+		inbounds = append(inbounds, tun)
 	}
 
 	logLevel := o.LogLevel
@@ -104,33 +123,43 @@ func Build(server profile.Server, o Options) ([]byte, error) {
 		},
 		"stats": map[string]interface{}{},
 	}
-	if o.TUN || server.Protocol == "ssh" {
-		// Plain UDP DNS from the TUN (or any DNS over SSH, which carries TCP
-		// only) is answered by xray's DNS module instead of tunnelling every
-		// query as its own connection: answers are cached and lookups share
-		// one encrypted DoH connection through the proxy.
-		servers := []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"}
+	// Plain UDP DNS from the TUN (or any DNS over SSH, which carries TCP
+	// only) is answered by xray's DNS module instead of tunnelling every
+	// query as its own connection: answers are cached and lookups share
+	// one encrypted DoH connection through the proxy.
+	interceptDNS := o.TUN || server.Protocol == "ssh"
+	if interceptDNS || o.DirectIran {
+		upstreams := []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"}
 		if server.Protocol == "ssh" {
-			servers = []string{"tcp://1.1.1.1", "tcp://8.8.8.8"}
+			upstreams = []string{"tcp://1.1.1.1", "tcp://8.8.8.8"}
+		}
+		servers := []interface{}{}
+		if o.DirectIran && o.TUN {
+			for _, ip := range o.IranDNS {
+				// Short timeout: after moving to another network this server
+				// may be gone, and the encrypted ones above take over.
+				servers = append(servers, map[string]interface{}{
+					"address": ip, "domains": iranDomains, "skipFallback": true,
+					"tag": "dns-direct", "timeoutMs": 1500,
+				})
+			}
+		}
+		for _, u := range upstreams {
+			servers = append(servers, u)
 		}
 		config["outbounds"] = append(config["outbounds"].([]map[string]interface{}),
 			map[string]interface{}{"tag": "dns-out", "protocol": "dns"},
 			map[string]interface{}{"tag": "block", "protocol": "blackhole"})
 		// IPv4 answers only: most proxy servers have no IPv6, and apps that
 		// prefer IPv6 (YouTube, Google) would otherwise fail their handshakes.
-		config["dns"] = map[string]interface{}{"servers": servers, "queryStrategy": "UseIPv4"}
-		rules := []map[string]interface{}{
-			{"type": "field", "network": "udp", "port": "53", "outboundTag": "dns-out"},
-			// Block QUIC (HTTP/3 over UDP 443): browsers fall back to TCP at
-			// once. Many servers route UDP differently from TCP (often out of
-			// the entry server's own location), so QUIC traffic would exit in
-			// the wrong country; TCP is also more reliable through a tunnel.
-			{"type": "field", "network": "udp", "port": "443", "outboundTag": "block"},
+		config["dns"] = map[string]interface{}{"servers": servers, "queryStrategy": "UseIPv4", "tag": "dns-in"}
+		routing := map[string]interface{}{"rules": routingRules(o, interceptDNS)}
+		if o.DirectIran && !o.TUN {
+			// Proxied apps hand over names, not addresses, so names have to
+			// be looked up (through the proxy) to compare their address.
+			routing["domainStrategy"] = "IPIfNonMatch"
 		}
-		if o.DirectPrivate {
-			rules = append(rules, map[string]interface{}{"type": "field", "ip": privateNets, "outboundTag": "direct"})
-		}
-		config["routing"] = map[string]interface{}{"rules": rules}
+		config["routing"] = routing
 	}
 	return json.Marshal(config)
 }
